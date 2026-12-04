@@ -168,3 +168,21 @@
   .story-step { scroll-margin-top: var(--story-pin); }
 }
 .experience[id], .experience details[id] { scroll-margin-top: var(--story-pin); }
+
+/* Findings-first editorial layout */
+.story-copy { max-width: 640px; width: 100%; }
+.story-copy h1 { font-size: clamp(3.2rem, 5.5vw, 5.7rem); }
+.story-copy h2 { font-size: clamp(2.5rem, 3.8vw, 4.2rem); }
+.story-copy h3 { font-size: 1rem; margin-top: 20px; }
+.finding-bars, .finding-pairs { display: grid; gap: 10px; margin: 14px 0; }
+.finding-label { display:flex; justify-content:space-between; gap:8px; font-size:.85rem; }
+.finding-track { height:12px; background:#dce4dd; border-radius:3px; overflow:hidden; }
+.finding-track span { display:block; height:100%; background:#14675c; }
+.finding-chart { width:100%; height:auto; display:block; margin-top:14px; font-size:11px; }
+.finding-key { display:flex; flex-wrap:wrap; gap:8px 16px; font-size:.8rem; }
+.finding-key span:first-child { color:#14675c; } .finding-key span:last-child { color:#ad4829; }
+.finding-pair-track { position:relative; height:20px; background:linear-gradient(#dce4dd,#dce4dd) center/100% 1px no-repeat; }
+.finding-pair-track i { position:absolute; top:9px; height:2px; background:#8c9b93; }
+.finding-pair-track span { position:absolute; top:5px; width:10px; height:10px; border-radius:50%; transform:translateX(-50%); }
+@media (min-width:761px) { .story { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .story-stage { --stage-height: min(76svh, 760px); } }
+@media (max-width:760px) { .story-stage { position:relative; top:auto; } .story-step { scroll-margin-top:var(--story-pin); min-height:auto; } }
