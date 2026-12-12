@@ -617,7 +617,7 @@ function App() {
         </div>}
     </main>
     <footer className="site-footer"><div className="wrap">
-      <div><b>Beyond the 9-to-5</b><p>Yuhan Chi, Yihan Wang, and Ruiming Luo · Columbia University STAT5702</p></div>
+      <div><b>Beyond the 9-to-5</b><p>Ruiming Luo, Yuhan Chi, and Yihan Wang · Columbia University STAT5702</p></div>
       <a href="https://www.nyc.gov/opendata">NYC Open Data</a><a href={sourceUrl} download>Project source</a>
     </div></footer>
   </>;

@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parents[2]
 web = root / "web"
 files = [
-    root / "README.md", root / "requirements.txt",
+    root / "LICENSE", root / "README.md", root / "requirements.txt",
     root / "docs" / "findings.md", root / "docs" / "journey_weight_validation.md",
     web / "package.json", web / "pnpm-lock.yaml", web / "pnpm-workspace.yaml",
     web / "index.html", web / "tsconfig.json", web / "vite.config.js",

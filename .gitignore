@@ -35,6 +35,9 @@ test-results/
 *.log
 *.tmp
 
+# Local project instructions
+/AGENTS.md
+
 # Local credentials, environment, and editor state
 .env
 .env.*
