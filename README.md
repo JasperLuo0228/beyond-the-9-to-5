@@ -1,10 +1,19 @@
 # Beyond the 9-to-5: NYC Travel Pattern Explorer
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![D3.js](https://img.shields.io/badge/D3.js-F9A03C?logo=d3.js&logoColor=white)
+![MapLibre GL JS](https://img.shields.io/badge/MapLibre_GL_JS-396CB2?logoColor=white)
+[![GitHub Pages deployment](https://github.com/JasperLuo0228/beyond-the-9-to-5/actions/workflows/pages.yml/badge.svg?branch=visualization-v5)](https://github.com/JasperLuo0228/beyond-the-9-to-5/actions/workflows/pages.yml?query=branch%3Avisualization-v5)
 
 **Does everyone in New York City experience the same rush hour?**
 
 Beyond the 9-to-5 is an interactive look at when adult New Yorkers travel and how departure patterns differ by day, transportation mode, and employment group. It uses travel diaries from NYC DOT’s 2024 Citywide Mobility Survey.
+
+**[Live Demo](https://jasperluo0228.github.io/beyond-the-9-to-5/)**
 
 ![The Morning Rush chapter at 08:00 Eastern Time, with weighted survey-zone flows, the Mobility Clock, and weekday and weekend departure curves](docs/images/story-morning.png)
 
@@ -108,4 +117,12 @@ Prepared for consideration by the NYC Open Data Project Gallery. [Gallery](https
 
 ## License
 
-The [MIT License](LICENSE) applies only to original project-owned source code and documentation. Third-party datasets, geographic data, map tiles, and dependencies retain their own terms and attribution requirements. See the NYC Open Data sources and the OpenFreeMap, OpenMapTiles, and OpenStreetMap credits above.
+The original source code and project-authored documentation are licensed under the MIT License.
+
+Third-party datasets, map tiles, geographic data, and dependencies remain subject to their respective terms and licenses.
+
+- [NYC Open Data Terms of Use](https://data.cityofnewyork.us/stories/s/Terms-of-Use/k9k7-3cje)
+- [OpenStreetMap Copyright and License](https://www.openstreetmap.org/copyright)
+- [OpenFreeMap](https://openfreemap.org/)
+
+Copyright © 2026 Ruiming Luo, Yuhan Chi, Yihan Wang.
