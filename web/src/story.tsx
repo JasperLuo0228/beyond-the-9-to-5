@@ -17,20 +17,11 @@ type Scene = {
 };
 
 const scenes: Scene[] = [
-  { id: 'story', nav: 'Introduction', kicker: 'NYC DOT · 2024 Citywide Mobility Survey',
-    title: 'A Day in New York', hour: 0, day: 'Weekday', layers: 'zones' },
-  { id: 'story-midnight', nav: 'Midnight', kicker: '00:00 ET · Weekday',
-    title: 'The day starts quietly', hour: 0, day: 'Weekday', layers: 'within' },
-  { id: 'story-morning', nav: 'Morning rush', kicker: '07:00–09:59 ET · Weekday',
-    title: 'The morning builds', hour: 8, day: 'Weekday', layers: 'flows', highlight: 8 },
-  { id: 'story-midday', nav: 'Midday', kicker: '10:00–15:59 ET · Employment',
-    title: 'Beyond the 9-to-5', hour: 12, day: 'Weekday', layers: 'flows', employment: focusGroups.noSeek },
-  { id: 'story-evening', nav: 'Evening rush', kicker: '16:00–18:59 ET · Transportation modes',
-    title: 'Two modes, two peaks', hour: 17, day: 'All', layers: 'flows', mode: transit, comparison: 'modes' },
-  { id: 'story-weekend', nav: 'Weekend', kicker: '15:00 ET · Weekend',
-    title: 'The weekend shifts earlier', hour: 15, day: 'Weekend', layers: 'flows', comparison: 'days' },
-  { id: 'story-conclusion', nav: 'Conclusion', kicker: 'One city. Many schedules.',
-    title: 'Whose rush hour?', hour: 17, day: 'Weekday', layers: 'flows', comparison: 'days' },
+  { id: 'story', nav: 'Introduction', kicker: 'NYC DOT · 2024 Citywide Mobility Survey', title: 'One city, many schedules', hour: 8, day: 'Weekday', layers: 'zones', comparison: 'days' },
+  { id: 'story-weekend', nav: '01 · When', kicker: '01 · When we travel', title: 'The weekend changes the rhythm', hour: 15, day: 'Weekend', layers: 'flows', comparison: 'days' },
+  { id: 'story-evening', nav: '02 · How', kicker: '02 · How we travel', title: 'Different modes, different clocks', hour: 17, day: 'All', layers: 'flows', mode: transit, comparison: 'modes' },
+  { id: 'story-midday', nav: '03 · Who', kicker: '03 · Who is traveling', title: 'The employment gap nearly disappears on weekends', hour: 12, day: 'Weekday', layers: 'flows', employment: focusGroups.noSeek },
+  { id: 'story-conclusion', nav: '04 · Why it matters', kicker: '04 · Why it matters', title: 'Beyond the commute', hour: 17, day: 'Weekday', layers: 'flows', comparison: 'days' },
 ];
 
 const modeColor = (mode: number, label: string) =>
@@ -57,45 +48,59 @@ function storyCurves(data: MobilityData, scene: Scene): Curve[] {
 }
 
 function Copy({ index, data }: { index: number; data: MobilityData }) {
-  const weekday = data.published.Weekday.overall;
-  const weekend = data.published.Weekend.overall;
-  const morning = data.windows.standard.am;
-  const afternoon = data.windows.standard.pm;
-  const midday = hours.slice(10, 16);
-  const off = hours.filter(hour => !morning.includes(hour) && !afternoon.includes(hour));
-  const group = (name: string) => rollup(data.published.Weekday.filters[name], (1 << data.modes.length) - 1);
-  const gap = shareAt(group(focusGroups.noSeek), off)! - shareAt(group(focusGroups.full), off)!;
-  const allMode = (name: string) => data.published.All.modes[data.modes.findIndex(mode => mode.label === name)];
+  const off = hours.filter(h => !data.windows.standard.am.includes(h) && !data.windows.standard.pm.includes(h));
+  const dayShare = (day: Day) => shareAt(data.published[day].overall, off) ?? 0;
+  const groupShare = (day: Day, name: string, mask = (1 << data.modes.length) - 1) => shareAt(rollup(data.published[day].filters[name], mask), off) ?? 0;
+  const modes = [transit, 'Walking', vehicle];
+  const modeIndex = (name: string) => data.modes.findIndex(m => m.label === name);
+  const modeProfile = (name: string) => data.published.All.modes[modeIndex(name)];
+  const full = (day: Day) => groupShare(day, focusGroups.full);
+  const other = (day: Day) => groupShare(day, focusGroups.noSeek);
+  const bars = (rows: {label: string; value: number}[]) => <div className="finding-bars">{rows.map(row => <div key={row.label}><div className="finding-label"><span>{row.label}</span><b>{pct(row.value)}</b></div><div className="finding-track"><span style={{width: row.value + '%'}} /></div></div>)}</div>;
+  const y = (v: number) => 170 - (v - 40) * 3.8;
   switch (index) {
     case 0: return <>
       <p className="story-deck">Does everyone in New York City experience the same rush hour?</p>
-      <p>Follow a 24-hour profile of departures by surveyed adult New Yorkers. NYC DOT collected the diaries from May 6 to June 22, 2024.</p>
-      <p className="story-source">{integer(sum(data.published.All.overall.counts))} published Trip records, weighted for analysis. The hours summarize many diary days.</p>
+      <strong className="story-stat">{pct(dayShare('Weekday'))}</strong>
+      <p>of weighted weekday departures occur outside traditional rush windows.</p>
+      {bars([{label:'Weekday',value:dayShare('Weekday')},{label:'Weekend',value:dayShare('Weekend')}])}
+      <p className="story-source">Off-peak means outside 07:00–09:59 and 16:00–18:59 ET. Based on {integer(sum(data.published.All.overall.counts))} published Trip records, May 6–June 22, 2024. Shares describe departure activity, not people.</p>
     </>;
     case 1: return <>
-      <strong className="story-stat">{pct(shareAt(weekday, [0]))}</strong>
-      <p>of weighted weekday departures occur from midnight to 00:59. Each circle shows released departures that begin and end in the same survey zone.</p>
+      <strong className="story-stat">+{(dayShare('Weekend')-dayShare('Weekday')).toFixed(1)} <small>pp</small></strong>
+      <p>Weekend off-peak share exceeds weekday share. Midday accounts for {pct(shareAt(data.published.Weekend.overall, hours.slice(10,16)))} of weekend departures.</p>
+      <svg className="finding-chart" viewBox="0 0 340 190" role="img" aria-label="Hourly weighted departure shares by day type">
+        {[0,4,8,12].map(v=><g key={v}><line x1="30" x2="330" y1={150-v*10} y2={150-v*10} stroke="#d8dfda"/><text x="25" y={154-v*10} textAnchor="end">{v}%</text></g>)}
+        {[7,16].map(h=><rect key={h} x={30+h*12.5} y="20" width="37.5" height="130" fill="#e1e6df"/>)}
+        {(['Weekday','Weekend'] as const).map((day,i)=><polyline key={day} points={hourShares(data.published[day].overall).map((v,h)=>`${30+(h+.5)*12.5},${150-v*10}`).join(' ')} fill="none" stroke={i?'#ad4829':'#14675c'} strokeWidth="2.5"/>)}
+        {[0,6,12,18,23].map(h=><text key={h} x={30+(h+.5)*12.5} y="167" textAnchor="middle">{h}</text>)}
+        <text x="180" y="184" textAnchor="middle">Departure hour (ET)</text>
+      </svg><div className="finding-key"><span>● Weekday</span><span>● Weekend</span></div>
+      <p className="story-source">Shaded areas mark rush windows. The exact weekend peak varies across sensitivity scenarios.</p>
     </>;
     case 2: return <>
-      <strong className="story-stat">{pct(shareAt(weekday, morning))}</strong>
-      <p>of weighted weekday departures fall in the morning rush. At the 08:00 morning peak, Manhattan Core has the largest released within-zone share.</p>
+      <strong className="story-stat">{peak(modeProfile(transit))} <small>vs.</small> {peak(modeProfile(vehicle))}</strong>
+      <p>Public transit peaks later than private vehicles in the weighted published records.</p>
+      <h3>Off-peak share by mode</h3>{bars(modes.map(label=>({label,value:shareAt(modeProfile(label),off)??0})))}
+      <p className="story-source">Three major modes shown; all modes remain available in Explore. The map shows transit at the selected hour.</p>
     </>;
     case 3: return <>
-      <strong className="story-stat">{gap.toFixed(1)} <small>points</small></strong>
-      <p>On weekdays, the off-peak share is this much higher for people who are out of work and not seeking work than for full-time workers. The map shows the first group at noon. Off-peak includes midday and every other hour outside both rush windows.</p>
-      <a className="story-text-link" href="#work">See the employment comparison</a>
-    </>;
-    case 4: return <>
-      <strong className="story-stat">{peak(allMode(transit))} <small>vs.</small> {peak(allMode(vehicle))}</strong>
-      <p>Public transit departures peak at 17:00 across all surveyed days, while private vehicle departures peak at 14:00. The map shows public transit at the selected hour.</p>
-    </>;
-    case 5: return <>
-      <strong className="story-stat">{pct(shareAt(weekend, midday))}</strong>
-      <p>of weekend weighted departures fall between 10:00 and 15:59, compared with {pct(shareAt(weekday, midday))} on weekdays. The weekend daily peak is at 15:00.</p>
+      <strong className="story-stat">{(other('Weekday')-full('Weekday')).toFixed(1)} <small>pp</small></strong>
+      <p>Weekday off-peak gap between the two employment groups. On weekends the estimated gap is much smaller and reverses direction.</p>
+      <svg className="finding-chart" viewBox="0 0 340 200" role="img" aria-label={`Full-time: ${pct(full('Weekday'))} weekday, ${pct(full('Weekend'))} weekend. Not employed, not seeking: ${pct(other('Weekday'))} weekday, ${pct(other('Weekend'))} weekend.`}>
+        {[40,50,60,70,80].map(v=><g key={v}><line x1="35" x2="305" y1={y(v)} y2={y(v)} stroke="#d8dfda"/><text x="30" y={y(v)+4} textAnchor="end">{v}%</text></g>)}
+        {[full,other].map((fn,i)=><g key={i} fill={i?'#ad4829':'#14675c'}><line x1="95" x2="245" y1={y(fn('Weekday'))} y2={y(fn('Weekend'))} stroke={i?'#ad4829':'#14675c'} strokeWidth="3"/>{(['Weekday','Weekend'] as const).map((day,j)=><g key={day}><circle cx={j?245:95} cy={y(fn(day))} r="4"/><text x={j?254:86} y={y(fn(day))+(j?(i?13:-5):4)} textAnchor={j?'start':'end'}>{pct(fn(day))}</text></g>)}</g>)}
+        <text x="95" y="190" textAnchor="middle">Weekday</text><text x="245" y="190" textAnchor="middle">Weekend</text>
+      </svg><div className="finding-key"><span>● Full-time</span><span>● Not employed, not seeking</span></div>
+      <h3>Does the gap persist within modes?</h3>
+      <div className="finding-pairs">{modes.map(name=>{const mask=1<<modeIndex(name); const a=groupShare('Weekday',focusGroups.full,mask), b=groupShare('Weekday',focusGroups.noSeek,mask);return <div key={name}><b>{name}</b><div className="finding-pair-track"><i style={{left:a+'%',width:(b-a)+'%'}}/><span style={{left:a+'%',background:'#14675c'}}/><span style={{left:b+'%',background:'#ad4829'}}/></div><div className="finding-label"><span>{pct(a)} · Full-time</span><span>{pct(b)} · Not seeking</span></div></div>})}</div>
+      <p className="story-source">Descriptive associations, not causal effects. The map shows the not-employed, not-seeking group at the selected hour.</p>
     </>;
     default: return <>
-      <p className="story-deck">New York has no single rush hour.</p>
-      <p>The hour with the most departures depends on the day, how people travel, and whose schedule we look at. Choose a group or hour in Explore to see those differences for yourself.</p>
+      <p className="story-deck">Traditional commuting schedules do not represent everyone's travel.</p>
+      <p>Off-peak activity, differences across modes and employment schedules deserve attention in transport planning.</p>
+      <p>Weekend off-peak share exceeds weekday share across all six sensitivity scenarios. Exact peak hours and some mode rankings depend on the analysis definition.</p>
+      <p className="story-source">Survey-period evidence, not live traffic or a causal policy evaluation.</p>
       <a className="button primary" href="#explore">Explore the data</a>
     </>;
   }
@@ -295,8 +300,8 @@ export default function Story({ data }: { data: MobilityData }) {
             <p className="eyebrow">{item.kicker}</p>
             <Heading id={item.id + '-title'} tabIndex={-1}>{item.title}{i === 0 && <em>.</em>}</Heading>
             <Copy index={i} data={data} />
-            {i === 0 && <a className="story-text-link" href="#story-midnight">Follow the day ↓</a>}
-            {i === 6 && <details className="story-map-context">
+            {i === 0 && <a className="story-text-link" href="#story-weekend">Discover the patterns ↓</a>}
+            {i === scenes.length - 1 && <details className="story-map-context">
               <summary>How to read the map</summary>
               <p>{netNote} The map shows released connections only. Circles and curves encode shares of weighted departures at the same hour. The outside-NYC share includes departures with at least one endpoint outside the city. That activity stays in the denominator.</p>
               {frame && <p>{pct(percent(frame[0][3] + frame[0][4], frame[0][0]))} of observations in the current view have both endpoints mapped.</p>}
