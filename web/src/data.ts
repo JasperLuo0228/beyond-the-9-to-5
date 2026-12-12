@@ -31,10 +31,6 @@ export interface MobilityData {
 
 export const hours = Array.from({ length: 24 }, (_, i) => i);
 export const dayNames: Record<Day, string> = { All: 'All days', Weekday: 'Weekday', Weekend: 'Weekend' };
-export const colors = {
-  weekday: '#14675c', weekend: '#ad4829', groupA: '#14675c', groupB: '#ad4829',
-  modes: ['#257868', '#638240', '#3c6795', '#a35438', '#826091', '#79684a', '#656d6a'],
-};
 export const focusGroups = { full: 'Full-time', noSeek: 'Not employed, not seeking' };
 export const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 export const fmtHour = (hour: number) => String(hour).padStart(2, '0') + ':00';

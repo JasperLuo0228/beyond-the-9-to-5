@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { arc, line, scaleLinear, interpolateRgb } from 'd3';
 import { fmtHour, hours, pct, type Profile, hourShares } from './data';
 
+import { palette } from './theme';
+
 export interface Curve {
   label: string;
   values: number[];
@@ -187,4 +189,4 @@ export function Slope({ lines, domain }: {
   </svg></div>;
 }
 
-export const heatColor = (value: number, max: number) => interpolateRgb('#edf1e8', '#145650')(value / max);
+export const heatColor = (value: number, max: number) => interpolateRgb(palette.elevated, palette.highlight)(value / max);

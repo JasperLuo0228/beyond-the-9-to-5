@@ -1,0 +1,72 @@
+.experience { min-height: 70vh; }
+.experience-intro { padding-block: clamp(35px, 7vw, 92px) clamp(24px, 4vw, 54px); }
+.experience-intro h1 { font: 400 clamp(4rem, 9vw, 8rem)/.9 var(--serif); letter-spacing: -.045em; }
+.experience-intro p { max-width: 57ch; margin-top: 17px; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.23rem); }
+.experience-tools { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 22px; }
+.experience-tools a, .experience-nav a[aria-current="page"] { color: var(--accent); text-underline-offset: .35em; }
+.experience-tools a { font-size: .89rem; font-weight: 680; }
+.experience [id] { scroll-margin-top: var(--story-pin); }
+.experience .chapter { background: var(--paper); }
+.experience .section-head h2 { font-size: clamp(2.55rem, 4.8vw, 5rem); }
+.experience .paper-chart { background: var(--surface); border: 0; border-radius: 0; }
+.experience .explorer-layout { border: 0; border-radius: 0; }
+.experience .explorer-controls { background: var(--theme-elevated); }
+.experience .group-summary { border-inline: 0; border-bottom: 0; border-radius: 0; }
+.experience .heat-figure { margin: 0; }
+.heat-figure h2, .method-section h2 {
+  font: 400 clamp(2.5rem, 4.75vw, 4.3rem)/1 var(--serif); letter-spacing: -.034em;
+}
+.heat-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 20px; margin-block: 16px; }
+.heat-filters select { min-width: 170px; }
+.heatmap tbody button { color: var(--muted); background: var(--theme-elevated); }
+.site-footer { border-top: 1px solid var(--border); }
+.site-footer a:hover, .experience a:hover, .experience summary:hover { color: var(--accent); }
+.experience :is(select, button):hover { border-color: var(--theme-control); }
+
+.methodology { padding-bottom: var(--section-space); }
+.methodology .method-section h2 { font-size: clamp(2.25rem, 4vw, 3.75rem); }
+.method-section { padding-block: clamp(25px, 4vw, 55px); border-top: 1px solid var(--border); }
+.methodology .method-section { padding-block: clamp(22px, 3vw, 37px); }
+.method-section:last-child { padding-bottom: 0; }
+.method-section > p, .method-section > details, .denominator-list { max-width: 70ch; }
+.method-section p, .method-section dd { color: var(--muted); }
+.method-section p, .method-section > h3, .denominator-list { margin-top: 15px; }
+.method-section > h3 { font-size: 1.14rem; }
+.method-section .method-units { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 36px; margin-block: 20px; max-width: 77ch; }
+.method-units > div { border-top: 1px solid var(--theme-control); padding-top: 12px; }
+.method-units p { margin-top: 6px; }
+.method-units strong, .method-disclosure a { color: var(--accent); }
+.denominator-list > div { margin-block: 11px; }
+.denominator-list dt { font-weight: 700; }
+.denominator-list dd { margin: 3px 0 0; }
+.method-disclosure { margin-top: 15px; }
+.method-disclosure summary, .detail-section > summary { padding-block: 10px; font-weight: 700; }
+.method-disclosure .source-links, .method-disclosure .crosswalk { margin-top: 8px; }
+.method-section .sensitivity { max-width: 850px; }
+.sensitivity .select-label { max-width: 31ch; }
+
+.geography .geo-shell, .geography .geo-distribution-map, .geography .comparison-card { border-radius: 0; }
+.geography .geo-shell { background: var(--surface); }
+.geography .geo-toolbar { background: var(--theme-elevated); }
+.geography .geo-matrix { margin-bottom: 20px; }
+.matrix-legend { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 11px; color: var(--muted); font-size: .77rem; }
+.matrix-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.matrix-legend i { display: inline-block; width: 12px; height: 9px; border: 1px solid var(--theme-control); }
+.geography .flow-inspector { border-top: 1px solid var(--border); }
+.geography .flow-inspector > summary { padding: 14px 20px; }
+.geo-map .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.geo-map .maplibregl-ctrl-group button + button { border-color: var(--border); }
+.geo-map .maplibregl-ctrl-group button:hover { background: var(--theme-rush); }
+.geo-map .maplibregl-ctrl-group button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.story-stage .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+
+@media (max-width: 760px) {
+  .experience .explorer-layout, .experience .method-units { grid-template-columns: minmax(0, 1fr); }
+  .experience .heat-filters { align-items: start; }
+}
+.geography .geo-player { grid-template-columns: minmax(0, 1fr) minmax(145px, .35fr); }
+.geography .geo-map-tools { grid-template-columns: auto repeat(2, minmax(110px, .4fr)); align-items: end; }
+@media (max-width: 600px) {
+  .geography .geo-player { grid-template-columns: minmax(0, 1fr); }
+  .geography .geo-map-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

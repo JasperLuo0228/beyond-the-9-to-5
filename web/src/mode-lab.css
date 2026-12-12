@@ -1,0 +1,32 @@
+.mode-icon { width: 1.15rem; height: 1.15rem; flex: none; }
+.mode-label { display: inline-flex; align-items: center; gap: 6px; }
+#explore .experience-intro, #behind .experience-intro { padding-block: clamp(25px, 4vw, 56px) 20px; }
+#explore .experience-intro h1, #behind .experience-intro h1 { font-size: clamp(3.6rem, 6vw, 6.15rem); }
+#explore .experience-tools, #behind .experience-tools { padding-top: 12px; }
+.explore-workspace { padding-bottom: 36px; }
+.mode-lab-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
+.mode-lab-filters > .unit-note { align-self: center; }
+.mode-analysis-block { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 13px; min-width: 0; }
+.explore-chart-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 9px 16px; }
+.explore-chart-heading h2 { font: 400 clamp(1.95rem, 3.3vw, 3.1rem)/1 var(--serif); letter-spacing: -.022em; }
+.explore-workspace .caption { margin-top: 7px; }
+.explore-workspace .heat-scroll { margin-top: 6px; }
+.explore-workspace .heatmap td button { min-height: 22px; }
+.explore-workspace .heatmap th { border-bottom: 2px solid transparent; }
+.explore-workspace .heatmap th.heat-rush { border-bottom-color: var(--theme-control); }
+.explore-workspace .heatmap tbody th { background: var(--paper); }
+.explore-workspace .heat-bottom { margin-top: 6px; }
+.mode-stack-layout { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 6px; margin-top: 8px; }
+.mode-stack-axis { display: flex; flex-direction: column; justify-content: space-between; text-align: right; color: var(--muted); font-size: .75rem; margin-bottom: 18px; }
+.mode-stack-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; padding-bottom: 18px; }
+.mode-stack-hours button { border: 0; border-bottom: 1px solid var(--theme-control); padding: 0; background: var(--surface); position: relative; height: 126px; display: flex; flex-direction: column-reverse; }
+.mode-stack-hours button[aria-pressed=true] { outline: 1px solid var(--ink); outline-offset: 1px; z-index: 1; }
+.mode-stack-hours button small { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: .68rem; }
+.mode-stack-hours button span { width: 100%; }
+.mode-composition-values { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .82rem; margin-top: 6px; }
+.mode-composition-values h3 { width: 100%; font-size: .86rem; }
+.mode-composition-values > div { display: flex; align-items: center; gap: 4px; }
+@media (max-width: 760px) {
+  .mode-stack-layout { grid-template-columns: 2.6em minmax(0, 1fr); }
+  .mode-stack-hours button { height: 111px; }
+}

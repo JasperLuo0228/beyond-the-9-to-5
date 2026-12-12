@@ -1,10 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { interpolateRgb } from 'd3';
 import { ChartTable, Clock, type Curve } from './charts';
-import { colors, dayNames, fmtHour, focusGroups, hourShares, hours, integer, pct, peak, percent, rollup, shareAt, sum,
+import { dayNames, fmtHour, focusGroups, hourShares, hours, integer, pct, peak, percent, rollup, shareAt, sum,
   type Day, type MobilityData } from './data';
 import { geoFetch, netNote, type Boundary, type Edge, type GeoBundle } from './geo-data';
 import './story.css';
+import { colors, palette } from './theme';
+import { ModeShare, type ModeAnalysis, type ModeBreakdown, type ModeFlow } from './mode-visuals';
+import StoryMapDetails, { type MapSelection, weight, zoneTotals } from './story-map-details';
+import type { StoryZoneIntensity } from './geo-map';
 
 const MapGraphic = lazy(() => import('./geo-map'));
 const emptyEdges: Edge[] = [];
@@ -17,17 +20,19 @@ type Scene = {
 };
 
 const scenes: Scene[] = [
-  { id: 'story', nav: 'Introduction', kicker: 'NYC DOT · 2024 Citywide Mobility Survey', title: 'One city, many schedules', hour: 8, day: 'Weekday', layers: 'zones', comparison: 'days' },
-  { id: 'story-weekend', nav: '01 · When', kicker: '01 · When we travel', title: 'The weekend changes the rhythm', hour: 15, day: 'Weekend', layers: 'flows', comparison: 'days' },
-  { id: 'story-evening', nav: '02 · How', kicker: '02 · How we travel', title: 'Different modes, different clocks', hour: 17, day: 'All', layers: 'flows', mode: transit, comparison: 'modes' },
-  { id: 'story-midday', nav: '03 · Who', kicker: '03 · Who is traveling', title: 'The employment gap nearly disappears on weekends', hour: 12, day: 'Weekday', layers: 'flows', employment: focusGroups.noSeek },
-  { id: 'story-conclusion', nav: '04 · Why it matters', kicker: '04 · Why it matters', title: 'Beyond the commute', hour: 17, day: 'Weekday', layers: 'flows', comparison: 'days' },
+  { id: 'story', nav: 'Introduction', kicker: 'NYC DOT · 2024 Citywide Mobility Survey', title: 'A Day in New York', hour: 0, day: 'Weekday', layers: 'zones', comparison: 'days' },
+  { id: 'story-midnight', nav: 'Midnight', kicker: '00:00–00:59 ET · Weekday', title: 'The city quiets', hour: 0, day: 'Weekday', layers: 'within', comparison: 'days' },
+  { id: 'story-morning', nav: 'Morning rush', kicker: '07:00–09:59 ET · Weekday', title: 'The morning builds', hour: 8, day: 'Weekday', layers: 'flows', highlight: 8, comparison: 'days' },
+  { id: 'story-midday', nav: 'Midday', kicker: '10:00–15:59 ET · Employment', title: 'Different schedules at midday', hour: 12, day: 'Weekday', layers: 'flows', employment: focusGroups.noSeek },
+  { id: 'story-evening', nav: 'Evening rush', kicker: '16:00–18:59 ET · Mode', title: 'Two modes, two peaks', hour: 17, day: 'All', layers: 'flows', mode: transit, comparison: 'modes' },
+  { id: 'story-night', nav: 'Nighttime', kicker: '19:00–23:59 ET · Weekday', title: 'Travel continues after dark', hour: 22, day: 'Weekday', layers: 'flows', comparison: 'days' },
+  { id: 'story-weekend', nav: 'Weekend', kicker: '15:00–15:59 ET · Weekend', title: 'The weekend shifts earlier', hour: 15, day: 'Weekend', layers: 'flows', comparison: 'days' },
+  { id: 'story-conclusion', nav: 'Conclusion', kicker: 'Beyond the 9-to-5', title: 'Whose rush hour?', hour: 17, day: 'Weekday', layers: 'flows', comparison: 'days' },
 ];
 
-const modeColor = (mode: number, label: string) =>
-  interpolateRgb(colors.modes[mode], label === transit ? '#c1eaff' : '#faf4d9')(.55);
-const weekdayColor = '#c8e6a5';
-const weekendColor = '#ffd298';
+const activeSeriesColor = palette.highlight;
+const comparisonColor = palette.secondary;
+const mapFlowColor = palette.highlight;
 
 function profile(data: MobilityData, scene: Scene) {
   const day = data.published[scene.day];
@@ -38,104 +43,105 @@ function profile(data: MobilityData, scene: Scene) {
 function storyCurves(data: MobilityData, scene: Scene): Curve[] {
   if (scene.comparison === 'days') return (['Weekday', 'Weekend'] as const).map(day => ({
     label: day, values: hourShares(data.published[day].overall),
-    color: day === 'Weekday' ? weekdayColor : weekendColor, dashed: day === 'Weekend',
+    color: day === scene.day ? activeSeriesColor : comparisonColor, dashed: day === 'Weekend',
   }));
   if (scene.comparison === 'modes') return [transit, vehicle].map(label => {
     const mode = data.modes.findIndex(item => item.label === label);
-    return { label, values: hourShares(data.published.All.modes[mode]), color: modeColor(mode, label), dashed: label === vehicle };
+    return { label, values: hourShares(data.published.All.modes[mode]), color: colors.modes[mode], dashed: label === vehicle };
   });
-  return [{ label: scene.employment ?? dayNames[scene.day], values: hourShares(profile(data, scene)), color: weekdayColor }];
+  return [{ label: scene.employment ?? dayNames[scene.day], values: hourShares(profile(data, scene)), color: activeSeriesColor }];
 }
 
-function Copy({ index, data }: { index: number; data: MobilityData }) {
-  const off = hours.filter(h => !data.windows.standard.am.includes(h) && !data.windows.standard.pm.includes(h));
-  const dayShare = (day: Day) => shareAt(data.published[day].overall, off) ?? 0;
-  const groupShare = (day: Day, name: string, mask = (1 << data.modes.length) - 1) => shareAt(rollup(data.published[day].filters[name], mask), off) ?? 0;
-  const modes = [transit, 'Walking', vehicle];
-  const modeIndex = (name: string) => data.modes.findIndex(m => m.label === name);
-  const modeProfile = (name: string) => data.published.All.modes[modeIndex(name)];
-  const full = (day: Day) => groupShare(day, focusGroups.full);
-  const other = (day: Day) => groupShare(day, focusGroups.noSeek);
-  const bars = (rows: {label: string; value: number}[]) => <div className="finding-bars">{rows.map(row => <div key={row.label}><div className="finding-label"><span>{row.label}</span><b>{pct(row.value)}</b></div><div className="finding-track"><span style={{width: row.value + '%'}} /></div></div>)}</div>;
-  const y = (v: number) => 170 - (v - 40) * 3.8;
-  switch (index) {
-    case 0: return <>
+function Copy({ scene, data }: { scene: Scene; data: MobilityData }) {
+  const weekday = data.published.Weekday.overall;
+  const weekend = data.published.Weekend.overall;
+  const rush = data.windows.standard;
+  const off = hours.filter(hour => !rush.am.includes(hour) && !rush.pm.includes(hour));
+  const groupShare = (day: Day, group: string) =>
+    shareAt(rollup(data.published[day].filters[group], (1 << data.modes.length) - 1), off);
+  const modePeak = (label: string) => peak(data.published.All.modes[data.modes.findIndex(mode => mode.label === label)]);
+
+  switch (scene.id) {
+    case 'story': return <>
       <p className="story-deck">Does everyone in New York City experience the same rush hour?</p>
-      <strong className="story-stat">{pct(dayShare('Weekday'))}</strong>
-      <p>of weighted weekday departures occur outside traditional rush windows.</p>
-      {bars([{label:'Weekday',value:dayShare('Weekday')},{label:'Weekend',value:dayShare('Weekend')}])}
-      <p className="story-source">Off-peak means outside 07:00–09:59 and 16:00–18:59 ET. Based on {integer(sum(data.published.All.overall.counts))} published Trip records, May 6–June 22, 2024. Shares describe departure activity, not people.</p>
+      <p className="story-source">{integer(sum(data.published.All.overall.counts))} published Trip records from {integer(data.published.All.overall.people)} surveyed adults, May 6–June 22, 2024. All times are Eastern.</p>
+      <a className="story-text-link" href="#story-midnight">Begin at midnight <span aria-hidden="true">↓</span></a>
     </>;
-    case 1: return <>
-      <strong className="story-stat">+{(dayShare('Weekend')-dayShare('Weekday')).toFixed(1)} <small>pp</small></strong>
-      <p>Weekend off-peak share exceeds weekday share. Midday accounts for {pct(shareAt(data.published.Weekend.overall, hours.slice(10,16)))} of weekend departures.</p>
-      <svg className="finding-chart" viewBox="0 0 340 190" role="img" aria-label="Hourly weighted departure shares by day type">
-        {[0,4,8,12].map(v=><g key={v}><line x1="30" x2="330" y1={150-v*10} y2={150-v*10} stroke="#d8dfda"/><text x="25" y={154-v*10} textAnchor="end">{v}%</text></g>)}
-        {[7,16].map(h=><rect key={h} x={30+h*12.5} y="20" width="37.5" height="130" fill="#e1e6df"/>)}
-        {(['Weekday','Weekend'] as const).map((day,i)=><polyline key={day} points={hourShares(data.published[day].overall).map((v,h)=>`${30+(h+.5)*12.5},${150-v*10}`).join(' ')} fill="none" stroke={i?'#ad4829':'#14675c'} strokeWidth="2.5"/>)}
-        {[0,6,12,18,23].map(h=><text key={h} x={30+(h+.5)*12.5} y="167" textAnchor="middle">{h}</text>)}
-        <text x="180" y="184" textAnchor="middle">Departure hour (ET)</text>
-      </svg><div className="finding-key"><span>● Weekday</span><span>● Weekend</span></div>
-      <p className="story-source">Shaded areas mark rush windows. The exact weekend peak varies across sensitivity scenarios.</p>
+    case 'story-midnight': return <>
+      <strong className="story-stat">{pct(shareAt(weekday, [0]))}</strong>
+      <p>of weighted weekday departures occur in the midnight hour. The circles mark released departures that start and end in the same survey zone.</p>
     </>;
-    case 2: return <>
-      <strong className="story-stat">{peak(modeProfile(transit))} <small>vs.</small> {peak(modeProfile(vehicle))}</strong>
-      <p>Public transit peaks later than private vehicles in the weighted published records.</p>
-      <h3>Off-peak share by mode</h3>{bars(modes.map(label=>({label,value:shareAt(modeProfile(label),off)??0})))}
-      <p className="story-source">Three major modes shown; all modes remain available in Explore. The map shows transit at the selected hour.</p>
+    case 'story-morning': return <>
+      <strong className="story-stat">{pct(shareAt(weekday, rush.am))}</strong>
+      <p>of weighted weekday departures fall within the morning rush. The busiest morning hour is 08:00.</p>
     </>;
-    case 3: return <>
-      <strong className="story-stat">{(other('Weekday')-full('Weekday')).toFixed(1)} <small>pp</small></strong>
-      <p>Weekday off-peak gap between the two employment groups. On weekends the estimated gap is much smaller and reverses direction.</p>
-      <svg className="finding-chart" viewBox="0 0 340 200" role="img" aria-label={`Full-time: ${pct(full('Weekday'))} weekday, ${pct(full('Weekend'))} weekend. Not employed, not seeking: ${pct(other('Weekday'))} weekday, ${pct(other('Weekend'))} weekend.`}>
-        {[40,50,60,70,80].map(v=><g key={v}><line x1="35" x2="305" y1={y(v)} y2={y(v)} stroke="#d8dfda"/><text x="30" y={y(v)+4} textAnchor="end">{v}%</text></g>)}
-        {[full,other].map((fn,i)=><g key={i} fill={i?'#ad4829':'#14675c'}><line x1="95" x2="245" y1={y(fn('Weekday'))} y2={y(fn('Weekend'))} stroke={i?'#ad4829':'#14675c'} strokeWidth="3"/>{(['Weekday','Weekend'] as const).map((day,j)=><g key={day}><circle cx={j?245:95} cy={y(fn(day))} r="4"/><text x={j?254:86} y={y(fn(day))+(j?(i?13:-5):4)} textAnchor={j?'start':'end'}>{pct(fn(day))}</text></g>)}</g>)}
-        <text x="95" y="190" textAnchor="middle">Weekday</text><text x="245" y="190" textAnchor="middle">Weekend</text>
-      </svg><div className="finding-key"><span>● Full-time</span><span>● Not employed, not seeking</span></div>
-      <h3>Does the gap persist within modes?</h3>
-      <div className="finding-pairs">{modes.map(name=>{const mask=1<<modeIndex(name); const a=groupShare('Weekday',focusGroups.full,mask), b=groupShare('Weekday',focusGroups.noSeek,mask);return <div key={name}><b>{name}</b><div className="finding-pair-track"><i style={{left:a+'%',width:(b-a)+'%'}}/><span style={{left:a+'%',background:'#14675c'}}/><span style={{left:b+'%',background:'#ad4829'}}/></div><div className="finding-label"><span>{pct(a)} · Full-time</span><span>{pct(b)} · Not seeking</span></div></div>})}</div>
-      <p className="story-source">Descriptive associations, not causal effects. The map shows the not-employed, not-seeking group at the selected hour.</p>
+    case 'story-midday': return <>
+      <strong className="story-stat">{pct(groupShare('Weekday', focusGroups.noSeek))} <small>vs.</small> {pct(groupShare('Weekday', focusGroups.full))}</strong>
+      <p>of weighted weekday departures fall outside rush windows for people not employed and not seeking work, compared with full-time workers. The map follows the first group.</p>
+      <p className="story-source">Off-peak includes midday and all other hours outside 07:00–09:59 and 16:00–18:59 ET.</p>
+    </>;
+    case 'story-evening': return <>
+      <strong className="story-stat">{modePeak(transit)} <small>vs.</small> {modePeak(vehicle)}</strong>
+      <p>Across surveyed days, public transit peaks in the evening and private vehicles peak in the afternoon. The map follows public transit.</p>
+    </>;
+    case 'story-night': return <>
+      <strong className="story-stat">{pct(shareAt(weekday, hours.slice(19)))}</strong>
+      <p>of weighted weekday departures occur between 19:00 and 23:59, after the evening rush window has ended.</p>
+    </>;
+    case 'story-weekend': return <>
+      <strong className="story-stat">{pct(shareAt(weekend, hours.slice(10, 16)))}</strong>
+      <p>of weighted weekend departures are at midday, compared with {pct(shareAt(weekday, hours.slice(10, 16)))} on weekdays. The exact weekend peak varies across sensitivity scenarios.</p>
+      <p className="story-source">Off-peak shares are {pct(shareAt(weekend, off))} on weekends and {pct(shareAt(weekday, off))} on weekdays. The weekend share is higher in all six sensitivity scenarios.</p>
     </>;
     default: return <>
-      <p className="story-deck">Traditional commuting schedules do not represent everyone's travel.</p>
-      <p>Off-peak activity, differences across modes and employment schedules deserve attention in transport planning.</p>
-      <p>Weekend off-peak share exceeds weekday share across all six sensitivity scenarios. Exact peak hours and some mode rankings depend on the analysis definition.</p>
-      <p className="story-source">Survey-period evidence, not live traffic or a causal policy evaluation.</p>
-      <a className="button primary" href="#explore">Explore the data</a>
+      <p className="story-deck">New York runs on many schedules.</p>
+      <p>More than half of weighted weekday departures fall outside traditional rush windows. The busiest hour varies by day, mode, and employment group.</p>
+      <div className="story-next"><a href="#explore">Explore the data →</a><a href="#behind">Behind the Data →</a></div>
     </>;
   }
 }
 
-function Timeline({ data, scene, hour, color, playing, onHour, onPlay, onReset }: {
-  data: MobilityData; scene: Scene; hour: number; color: string; playing: boolean;
+function Timeline({ data, scene, hour, playing, onHour, onPlay, onReset, modeMask }: {
+  data: MobilityData; scene: Scene; hour: number; playing: boolean; modeMask?: number;
   onHour: (hour: number) => void; onPlay: () => void; onReset: () => void;
 }) {
-  const curves = useMemo(() => storyCurves(data, scene), [data, scene]);
-  const selected = scene.mode ?? scene.employment ?? dayNames[scene.day];
-  const clockProfile = useMemo(() => profile(data, scene), [data, scene]);
+  const cube = data.published[scene.day].filters[scene.employment ?? 'All employment groups'];
+  const chosen = modeMask === undefined ? [] : data.modes.filter((_, i) => modeMask & (1 << i));
+  const selected = modeMask === undefined ? scene.mode ?? scene.employment ?? dayNames[scene.day]
+    : chosen.length === 1 ? chosen[0].label : chosen.length ? 'Selected modes' : 'No modes selected';
+  const clockProfile = useMemo(() => modeMask === undefined ? profile(data, scene) : rollup(cube, modeMask), [cube, data, scene, modeMask]);
+  const curves = useMemo(() => modeMask === undefined ? storyCurves(data, scene) : sum(clockProfile.mass) > 0
+    ? [{ label: selected, values: hourShares(clockProfile), color: chosen.length === 1
+      ? colors.modes[data.modes.findIndex(mode => mode.label === selected)] : activeSeriesColor }]
+    : [], [clockProfile, data, scene, modeMask, selected, chosen.length]);
   const x = (h: number) => (h + .5) * 20;
-  const y = (share: number) => 51 - share * 51 / 12;
+  const chartMax = Math.ceil(Math.max(12, ...curves.flatMap(curve => curve.values)) / 4) * 4;
+  const y = (share: number) => 51 - share * 49 / chartMax;
   return <section className="story-timeline" aria-label="Mobility Clock" data-hour={hour}>
     <div className="story-clock">
       <Clock profile={clockProfile} rush={data.windows.standard} hour={hour} day={selected}
-        onHour={onHour} compact barColor={color} />
+        onHour={onHour} compact />
     </div>
     <div className="story-comparison">
       <div className="story-time-head">
-        <h3>Mobility Clock</h3>
+        <h3>Hourly departures</h3>
         <div className="story-transport">
           {scene.layers !== 'zones' && <button type="button" onClick={onPlay}>{playing ? 'Pause' : 'Play'}</button>}
           <button type="button" onClick={onReset}>Reset hour</button>
         </div>
       </div>
-      <output className="sr-only" aria-live="off">{fmtHour(hour)}</output>
+      <p className="story-hour-label">{modeMask === 0 ? 'Select a mode to show departures' : 'Weighted share within each series · Eastern Time'}</p>
       <div className="story-trace">
+        <span className="story-axis" aria-hidden="true"><span>{chartMax}%</span><span>0%</span></span>
         <svg viewBox="0 0 480 54" preserveAspectRatio="none" aria-hidden="true">
           {[data.windows.standard.am, data.windows.standard.pm].map(range =>
-            <rect key={range[0]} x={range[0] * 20} y={0} width={range.length * 20} height={54} fill="#324d40" />)}
+            <rect key={range[0]} x={range[0] * 20} y={0} width={range.length * 20} height={54} fill="var(--theme-rush)" />)}
+          <path d="M0 2H480 M0 51H480" stroke="var(--theme-control)" strokeOpacity=".55" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           {curves.map(curve => <polyline key={curve.label} points={curve.values.map((share, h) => x(h) + ',' + y(share)).join(' ')}
             fill="none" stroke={curve.color} strokeDasharray={curve.dashed ? '5 4' : undefined} strokeWidth={2} vectorEffect="non-scaling-stroke" />)}
-          <line x1={x(hour)} x2={x(hour)} y1={0} y2={54} stroke="#fff3cf" strokeWidth={1.4} vectorEffect="non-scaling-stroke" />
+          <line className="story-hour-marker" x1={x(0)} x2={x(0)} y1={0} y2={54}
+            style={{ transform: `translateX(${hour / 24 * 100}%)` }}
+            stroke="var(--theme-active)" strokeWidth={1.4} vectorEffect="non-scaling-stroke" />
         </svg>
         <input type="range" min={0} max={23} value={hour} aria-label="Story departure hour"
           aria-valuetext={fmtHour(hour) + ' Eastern Time'} onChange={event => onHour(Number(event.currentTarget.value))} />
@@ -160,10 +166,18 @@ export default function Story({ data }: { data: MobilityData }) {
   const [geography, setGeography] = useState<{ boundary: Boundary; bundle: GeoBundle }>();
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [selection, setSelection] = useState<MapSelection | null>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const [motion, setMotion] = useState(true);
+  const [modeOverride, setModeOverride] = useState<{ index: number; mask: number } | null>(null);
+  const [modeData, setModeData] = useState<ModeAnalysis>();
+  const [modeError, setModeError] = useState(false);
   const steps = useRef<HTMLElement[]>([]);
-  const stage = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const scene = scenes[index];
   const hour = override?.index === index ? override.hour : scene.hour;
+  const modeMask = modeOverride?.index === index ? modeOverride.mask : undefined;
+  const layers = selection || modeMask !== undefined || (scene.layers === 'zones' && override?.index === index) ? 'flows' : scene.layers;
   const playing = playIndex === index && inView && scene.layers !== 'zones';
 
   useEffect(() => {
@@ -176,14 +190,22 @@ export default function Story({ data }: { data: MobilityData }) {
   }, [retry]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    geoFetch<ModeAnalysis>('mode-analysis.json', controller.signal).then(setModeData)
+      .catch(error => { if (error.name !== 'AbortError') setModeError(true); });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     const mobile = matchMedia('(max-width: 760px)');
     let frame = 0;
     const sync = () => {
       frame = 0;
-      const line = innerHeight * (mobile.matches ? .78 : .53);
+      const line = innerHeight * (mobile.matches ? .35 : .48);
       let next = 0;
       for (let i = 1; i < steps.current.length; i += 1) {
-        if (steps.current[i].getBoundingClientRect().top > line) break;
+        const step = steps.current[i];
+        if (!step || step.getBoundingClientRect().top > line) break;
         next = i;
       }
       setIndex(next);
@@ -205,6 +227,7 @@ export default function Story({ data }: { data: MobilityData }) {
   useEffect(() => {
     setOverride(null);
     setPlayIndex(null);
+    setModeOverride(null);
   }, [index]);
 
   useEffect(() => {
@@ -233,22 +256,103 @@ export default function Story({ data }: { data: MobilityData }) {
     return () => clearTimeout(timer);
   }, [hour, index, playing]);
 
+  const allMask = (1 << data.modes.length) - 1;
   const mode = scene.mode ? data.modes.findIndex(item => item.label === scene.mode) : -1;
+  const visibleMask = modeMask ?? (mode >= 0 ? 1 << mode : allMask);
+  const singleMode = data.modes.findIndex((_, i) => visibleMask === (1 << i));
   const group = scene.employment ? geography?.bundle.employment.indexOf(scene.employment) : 0;
-  const frame = geography?.bundle.profiles[scene.day][mode + '/' + group]?.hours[hour];
+  const dayProfiles = geography?.bundle.profiles[scene.day];
+  const allProfile = dayProfiles?.['-1/' + group];
+  const geoProfile = singleMode >= 0 ? dayProfiles?.[singleMode + '/' + group] : allProfile;
+  const frame = geoProfile?.hours[hour];
+  const allFrame = allProfile?.hours[hour];
+  const modeFlows = useMemo(() => data.modes.flatMap((_, i): ModeFlow[] => !(visibleMask & (1 << i)) ? []
+    : (dayProfiles?.[i + '/' + group]?.hours[hour][1] ?? []).map(edge => ({ edge, color: colors.modes[i] }))),
+  [data.modes, visibleMask, dayProfiles, group, hour]);
+  const particleBase = useMemo(() => Math.max(1, ...(allProfile?.hours ?? []).map(([, edges]) =>
+    edges.reduce((mass, edge) => mass + (edge[0] !== edge[1] ? edge[3] : 0), 0))), [allProfile]);
   const edges = useMemo(() => {
-    if (!frame || scene.layers === 'zones') return emptyEdges;
-    return scene.layers === 'within' ? frame[1].filter(edge => edge[0] === edge[1]) : frame[1];
-  }, [frame, scene.layers]);
-  const color = mode >= 0 ? modeColor(mode, data.modes[mode].label) : scene.day === 'Weekend' ? weekendColor : weekdayColor;
-  const highlight = hour === scene.hour ? scene.highlight : undefined;
-  const annotation = scene.layers === 'zones' ? '12 survey zones'
-    : [dayNames[scene.day], scene.mode ?? scene.employment ?? (highlight ? 'Manhattan Core outlined' : null)].filter(Boolean).join(' · ');
+    if (!frame || layers === 'zones') return emptyEdges;
+    if (layers === 'within') return frame[1].filter(edge => edge[0] === edge[1]);
+    if (modeMask === undefined || modeMask === allMask) return frame[1];
+    const releasedPairs = new Set(modeFlows.map(({ edge }) => edge[0] + '/' + edge[1]));
+    return frame[1].filter(edge => releasedPairs.has(edge[0] + '/' + edge[1]));
+  }, [frame, layers, modeMask, modeFlows, allMask]);
+  const highlight = !selection && hour === scene.hour ? scene.highlight : undefined;
+  const annotation = layers === 'zones' ? '12 survey zones'
+    : [dayNames[scene.day], (modeMask === undefined ? scene.mode : 'Filtered mode layers') ?? scene.employment ?? (highlight ? 'Manhattan Core outlined' : null)].filter(Boolean).join(' · ');
+  const focusZone = selection && 'zone' in selection ? selection.zone : 0;
+  const pair = selection && 'pair' in selection ? selection.pair : null;
+  const scope = [fmtHour(hour) + ' ET', dayNames[scene.day], scene.employment].filter(Boolean).join(' · ');
+  const modeProfiles = data.modes.map((_, i) => dayProfiles?.[i + '/' + group]);
+  const cityCube = data.published[scene.day].filters[scene.employment ?? 'All employment groups'];
+  const cityParts = data.modes.map((_, i) =>
+    [cityCube.counts[i][hour], cityCube.mass[i][hour], 0] as const);
+  const visualBase = sum(cityParts.map((cell, i) => visibleMask & (1 << i) ? cell[1] : 0));
+  const zoneModeRows = modeData?.storyZones[scene.day][group ?? 0];
+  const restrictedModeLayers = singleMode < 0 && visibleMask !== allMask;
+  const storyIntensity: Record<number, StoryZoneIntensity> | undefined = geography && layers !== 'zones'
+    ? Object.fromEntries(geography.boundary.features.map(({ properties: { id } }) => {
+      const row = zoneModeRows?.[id + '/' + hour];
+      const modeCells = row?.[1].filter((_, i) => visibleMask & (1 << i));
+      const departures = !row ? null : visibleMask === allMask ? row[0][1]
+        : modeCells?.length && modeCells.every(cell => cell !== null) ? sum(modeCells.map(cell => cell![1])) : null;
+      const within = restrictedModeLayers ? sum(modeFlows.filter(({ edge }) => edge[0] === id && edge[1] === id)
+        .map(({ edge }) => edge[3])) : edges.find(edge => edge[0] === id && edge[1] === id)?.[3];
+      return [id, {
+        departure: departures === null ? null : percent(departures, visualBase),
+        within: within ? percent(within, visualBase) : null,
+      }];
+    })) : undefined;
+  const cityBreakdown: ModeBreakdown = [[sum(cityParts.map(cell => cell[0])), sum(cityParts.map(cell => cell[1])), 0],
+    cityParts.map(cell => [...cell])];
+  const odEdge = pair && allFrame?.[1].find(edge => edge[0] === pair[0] && edge[1] === pair[1]);
+  const breakdown: ModeBreakdown | undefined = pair ? odEdge ? [[odEdge[2], odEdge[3], odEdge[4]],
+    modeProfiles.map(current => {
+      const edge = current?.hours[hour][1].find(edge => edge[0] === pair[0] && edge[1] === pair[1]);
+      return edge ? [edge[2], edge[3], edge[4]] : null;
+    })] : undefined : focusZone ? zoneModeRows?.[focusZone + '/' + hour] : cityBreakdown;
+  const modeScope = pair ? 'Selected connection' : focusZone ? 'Departures from selected zone' : 'Resident diary departures';
+  const sharePanel = <ModeShare labels={data.modes.map(item => item.label)} breakdown={breakdown} selected={visibleMask}
+    scope={scope + ' · ' + modeScope}
+    onIsolate={i => setModeOverride({ index, mask: i < 0 ? allMask : 1 << i })}
+    onToggle={i => setModeOverride({ index, mask: visibleMask ^ (1 << i) })} />;
+  function inspect(value: MapSelection) {
+    setSelection(value);
+    setInspecting(true);
+  }
+  function chooseHour(value: number) {
+    setPlayIndex(null);
+    setOverride({ index, hour: value });
+  }
 
-  return <div id="story" className="story wrap" data-scene={scene.id}>
-    <figure ref={stage} className="story-stage" aria-label="Map and coordinated departure timeline">
+  return <div id="story" className="story" data-scene={scene.id}>
+    <div ref={stage} className="story-stage">
+      <div className="story-map-slot">
+        {geography ? <Suspense fallback={<p className="story-map-status" role="status">Loading NYC map…</p>}>
+          <MapGraphic boundary={geography.boundary} label="NYC survey geography and released aggregate departures"
+            edges={edges} base={frame?.[0][1]} color={singleMode < 0 ? mapFlowColor : colors.modes[singleMode]}
+            running={motion && layers === 'flows'}
+            modeFlows={modeFlows} particleBase={particleBase} highlight={highlight} focusZone={focusZone}
+            storyIntensity={storyIntensity} restrictedModeLayers={restrictedModeLayers} storyVisualBase={visualBase}
+            selected={pair} primary story
+            onZone={zone => inspect({ zone })} onEdge={(origin, destination) => inspect({ pair: [origin, destination] })}
+            zoneDetail={zone => {
+              const total = zoneTotals(frame?.[1] ?? [], zone).total;
+              return total ? weight(total) + ' in Trip weights across released connections · ' + fmtHour(hour) + ' ET'
+                : 'No released connections at ' + fmtHour(hour) + ' ET';
+            }}>
+            <div className="story-map-note">{annotation}</div>
+          </MapGraphic>
+        </Suspense> : <p className="story-map-status" role={error ? 'alert' : 'status'}>
+          {error ? <>Survey geography could not load. <button type="button" onClick={() => { setError(false); setRetry(retry + 1); }}>Retry</button></>
+            : 'Loading NYC map…'}
+        </p>}
+      </div>
+    </div>
+    <div className="story-hud">
       <div className="story-stage-head">
-        <span>New York City</span>
+        <span>New York City <b> / </b> {String(index + 1).padStart(2, '0')} of {String(scenes.length).padStart(2, '0')}</span>
         <label><span className="sr-only">Jump to story chapter</span>
           <select value={scene.id} onChange={event => {
             const id = event.currentTarget.value;
@@ -260,37 +364,50 @@ export default function Story({ data }: { data: MobilityData }) {
           </select>
         </label>
       </div>
-      <div className="story-map-slot">
-        {geography ? <Suspense fallback={<p className="story-map-status" role="status">Loading NYC map…</p>}>
-          <MapGraphic boundary={geography.boundary} label="NYC survey geography and released aggregate departures"
-            edges={edges} base={frame?.[0][1]} color={color} running={playing} highlight={highlight} primary story>
-            <div className="story-map-note">{annotation}</div>
-          </MapGraphic>
-        </Suspense> : <p className="story-map-status" role={error ? 'alert' : 'status'}>
-          {error ? <>Survey geography could not load. <button type="button" onClick={() => { setError(false); setRetry(retry + 1); }}>Retry</button></>
-            : 'Loading NYC map…'}
-        </p>}
+      {geography && frame && geoProfile && dayProfiles && <div className="story-map-inspector">
+        <button type="button" aria-expanded={inspecting} onClick={() => {
+          if (inspecting) setSelection(null);
+          setInspecting(!inspecting);
+        }}>{inspecting ? 'Close map details' : 'Inspect the map'}</button>
+        {inspecting && <StoryMapDetails boundary={geography.boundary} frame={frame} profile={geoProfile}
+          modeProfiles={modeProfiles} modes={data.modes} modeShare={sharePanel}
+          hour={hour} onHour={chooseHour} selection={selection} onSelect={setSelection}
+          scope={[dayNames[scene.day], singleMode < 0 ? 'All modes' : data.modes[singleMode].label, scene.employment].filter(Boolean).join(' · ')} />}
+      </div>}
+      {!inspecting && <details className="story-mode-dock">
+        <summary>Transportation modes</summary>
+        {sharePanel}
+      </details>}
+      {modeError && inspecting && focusZone > 0 && <p className="sr-only" role="status">Zone mode shares could not load.</p>}
+      <div className="story-instruments">
+        <Timeline data={data} scene={scene} hour={hour} playing={playing} modeMask={modeMask}
+          onHour={chooseHour}
+          onPlay={() => {
+            if (playing) setPlayIndex(null);
+            else {
+              if (hour === 23) setOverride({ index, hour: 0 });
+              setPlayIndex(index);
+            }
+          }}
+          onReset={() => { setPlayIndex(null); setOverride(null); }} />
+        <div className="story-legend">
+          {layers === 'zones' ? <span>Survey zone boundaries</span> : <>
+            {layers === 'flows' && <>
+              <span>Schematic flow bundles · symbolic trails</span>
+              {modeMask !== undefined && <button type="button" className="story-motion" onClick={() => setModeOverride(null)}>Reset modes</button>}
+              <button className="story-motion story-particle-toggle" type="button" aria-pressed={motion}
+                onClick={() => setMotion(value => !value)}>Particle motion</button>
+            </>}
+            <span className="story-intensity-key"><i aria-hidden="true" />Zone departure share · 0–20%+</span>
+            <span className="story-within-key"><i aria-hidden="true" />Released within-zone activity</span>
+          </>}
+          {frame && frame[0][1] > 0 && <span className="story-outside"
+            title={integer(frame[0][5]) + ' observed records with at least one endpoint outside NYC. Included in the weighted departure base.'}>
+            {pct(percent(frame[0][9], frame[0][1]))} outside NYC <span className="sr-only">at one or both endpoints, weighted share</span>
+          </span>}
+        </div>
       </div>
-      <Timeline data={data} scene={scene} hour={hour} color={color} playing={playing}
-        onHour={value => { setPlayIndex(null); setOverride({ index, hour: value }); }}
-        onPlay={() => {
-          if (playing) setPlayIndex(null);
-          else {
-            if (hour === 23) setOverride({ index, hour: 0 });
-            setPlayIndex(index);
-          }
-        }}
-        onReset={() => { setPlayIndex(null); setOverride(null); }} />
-      <figcaption className="story-legend">
-        {scene.layers === 'zones' ? <span>Survey zone boundaries</span> : <>
-          {scene.layers === 'flows' && <span>↗ Schematic zone-to-zone flows</span>}<span>○ Within zone</span>
-        </>}
-        {frame && frame[0][1] > 0 && <span className="story-outside"
-          title={integer(frame[0][5]) + ' observed records with at least one endpoint outside NYC. Included in the weighted departure base.'}>
-          {pct(percent(frame[0][9], frame[0][1]))} outside NYC <span className="sr-only">at one or both endpoints, weighted share</span>
-        </span>}
-      </figcaption>
-    </figure>
+    </div>
     <div className="story-steps">
       {scenes.map((item, i) => {
         const Heading = i === 0 ? 'h1' : 'h2';
@@ -299,12 +416,11 @@ export default function Story({ data }: { data: MobilityData }) {
           <div className="story-copy">
             <p className="eyebrow">{item.kicker}</p>
             <Heading id={item.id + '-title'} tabIndex={-1}>{item.title}{i === 0 && <em>.</em>}</Heading>
-            <Copy index={i} data={data} />
-            {i === 0 && <a className="story-text-link" href="#story-weekend">Discover the patterns ↓</a>}
+            <Copy scene={item} data={data} />
             {i === scenes.length - 1 && <details className="story-map-context">
               <summary>How to read the map</summary>
-              <p>{netNote} The map shows released connections only. Circles and curves encode shares of weighted departures at the same hour. The outside-NYC share includes departures with at least one endpoint outside the city. That activity stays in the denominator.</p>
-              {frame && <p>{pct(percent(frame[0][3] + frame[0][4], frame[0][0]))} of observations in the current view have both endpoints mapped.</p>}
+              <p>{netNote} Brighter zones account for a larger share of weighted departures in the current hour and filters. A stronger dashed outline marks more released within-zone activity. Blank or muted areas may have no released estimate. Bundle width and intensity rise with released flow share. Particle density tracks independently released mode-specific Trip weights on a fixed scale across hours within a chapter. Trails show direction. Outside-NYC and withheld activity stay in the denominator for shares.</p>
+
               <ChartTable curves={storyCurves(data, scene)} label="Current timeline values" />
             </details>}
           </div>
