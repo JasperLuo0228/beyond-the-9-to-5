@@ -109,7 +109,7 @@ The [development guide](docs/development.md) covers snapshot verification and op
 
 ## Credits and Gallery submission
 
-**Yuhan Chi, Yihan Wang, and Ruiming Luo** · Columbia University STAT5702, Exploratory Data Analysis and Visualization.
+**Ruiming Luo, Yuhan Chi, and Yihan Wang** · Columbia University STAT5702, Exploratory Data Analysis and Visualization.
 
 Basemap credits · [OpenFreeMap](https://openfreemap.org/) · [© OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See the [design references](docs/design_references.md) for visualization influences.
 

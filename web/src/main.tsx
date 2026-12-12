@@ -36,7 +36,7 @@ function Method({ data }: { data: MobilityData }) {
       <details className="method-disclosure"><summary>Reproduce the analysis</summary>
         <p>Restore the pinned inputs listed in the repository, install its Python requirements, and run notebooks 02 and 03 in order. The website export scripts rebuild and validate the public aggregates from those outputs. The repository also documents the trip-structure, geography, and weighting audits.</p>
       </details>
-      <p>Yuhan Chi, Yihan Wang, and Ruiming Luo · Columbia University STAT5702</p>
+      <p>Ruiming Luo, Yuhan Chi, and Yihan Wang · Columbia University STAT5702</p>
     </section>
     <section id="methodology" className="method-section">
       <h2>Methodology</h2>
@@ -187,7 +187,7 @@ function App() {
         </div>}
     </main>
     <footer className="site-footer"><div className="wrap">
-      <div><b>Beyond the 9-to-5</b><p>Yuhan Chi, Yihan Wang, and Ruiming Luo · Columbia University STAT5702</p></div>
+      <div><b>Beyond the 9-to-5</b><p>Ruiming Luo, Yuhan Chi, and Yihan Wang · Columbia University STAT5702</p></div>
       <a href="https://www.nyc.gov/opendata">NYC Open Data</a><a href={sourceUrl} download>Project source</a>
     </div></footer>
   </>;
