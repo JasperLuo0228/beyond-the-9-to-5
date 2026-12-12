@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { interpolateRgb } from 'd3';
-import { colors, dayNames, fmtHour, integer, pct, percent, type Day, type MobilityData, type Unit } from './data';
+import { dayNames, fmtHour, integer, pct, percent, type Day, type MobilityData, type Unit } from './data';
 import { HourControl } from './charts';
 import {
   flowValue, geoFetch, labelledUnit, netNote, sampleUnit, selectFrame, zoneMetricIndex, zoneMetricLabel,
@@ -9,6 +9,7 @@ import {
 } from './geo-data';
 import type { Camera } from './geo-map';
 import './geo.css';
+import { colors, palette } from './theme';
 
 const MapGraphic = lazy(() => import('./geo-map'));
 const allModes = -1;
@@ -31,6 +32,8 @@ function timeLabel(hour: number, view: PlayView) {
 }
 function pairId(origin: number, destination: number) { return origin + '/' + destination; }
 function cellShare(value: number) { return value > 0 && value < .05 ? '<0.1%' : pct(value); }
+const matrixRamp = interpolateRgb(palette.elevated, '#416383');
+const matrixColor = (share: number) => matrixRamp(Math.sqrt(share / 100));
 
 function Coverage({ frame, unit, focus }: { frame: Frame; unit: Unit; focus: boolean }) {
   const [total, edges] = frame;
@@ -67,9 +70,13 @@ function Matrix({ boundary, frame, selected, onPick, unit }: {
   const pairs = new Map(frame[1].map(edge => [pairId(edge[0], edge[1]), edge]));
   const active = pairs.get(pairId(origin, dest));
   const getName = (code: number) => zones[code - 1].name;
-  return <details className="geo-matrix">
+  return <details id="od-matrix" className="geo-matrix" open>
     <summary>Origin–destination matrix and accessible flow detail</summary>
-    <p className="caption">Rows are origins. Columns are destinations. Color shows the share of all selected departures on a fixed 0–100% scale. The diagonal shows within-zone activity. A dash is either absent or withheld, without distinguishing the two.</p>
+    <p className="caption">Rows are origins. Columns are destinations. The diagonal shows within-zone activity. A dash is either absent or withheld, without distinguishing the two.</p>
+    <div className="matrix-legend">
+      <span>{unit === 'published' ? 'Weighted share' : 'Unweighted share'} of all selected departures</span>
+      {[0, 1, 10, 100].map(share => <span key={share}><i style={{ background: matrixColor(share) }} />{share}%</span>)}
+    </div>
     <div className="matrix-scroll" tabIndex={0} aria-label="Scrollable 12 by 12 origin–destination matrix">
       <table data-testid="od-matrix"><thead><tr><th scope="col">Origin / Destination</th>{zones.map(zone =>
         <th scope="col" key={zone.id} title={zone.name}>{pad(zone.id)}</th>)}</tr></thead>
@@ -77,7 +84,7 @@ function Matrix({ boundary, frame, selected, onPick, unit }: {
           {zones.map(d => {
             const edge = pairs.get(pairId(o.id, d.id));
             const share = edge ? flowValue(edge, frame[0][1], 'share') : 0;
-            const color = edge ? interpolateRgb('#e8efe5', '#377566')(Math.sqrt(share / 100)) : undefined;
+            const color = edge ? matrixColor(share) : undefined;
             return <td key={d.id}><button type="button" className={'matrix-cell' + (o.id === d.id ? ' diagonal' : '')}
               aria-pressed={selected[0] === o.id && selected[1] === d.id} style={color ? {background: color} : {}}
               aria-label={o.name + ' to ' + d.name + ', ' + (edge ? cellShare(share) : 'absent or withheld')}
@@ -123,18 +130,18 @@ function Comparisons({ boundary, bundle, day, hour, view, unit, modes, origin, d
   const select = (p: Profile) => selectFrame(p, hour, view);
   let comparison: [label: string, frame: Frame, color: string][];
   if (preset === 0) comparison = [
-    ['Weekday', select(profileFor('Weekday')), '#afd8a6'], ['Weekend', select(profileFor('Weekend')), '#ffd096'],
+    ['Weekday', select(profileFor('Weekday')), colors.groupA], ['Weekend', select(profileFor('Weekend')), colors.groupB],
   ];
   else if (preset === 1) comparison = [
-    ['Full-time', select(profileFor(day, -1, index('Full-time'))), '#afd8a6'],
-    ['Not employed, not seeking', select(profileFor(day, -1, index('Not employed, not seeking'))), '#ffd096'],
+    ['Full-time', select(profileFor(day, -1, index('Full-time'))), colors.groupA],
+    ['Not employed, not seeking', select(profileFor(day, -1, index('Not employed, not seeking'))), colors.groupB],
   ];
   else if (preset === 2) comparison = ['Public transit', 'Private vehicle'].map(name => [
-    name, select(profileFor(day, mode(name))), interpolateRgb(colors.modes[mode(name)], '#f7f2dd')(.35),
+    name, select(profileFor(day, mode(name))), interpolateRgb(colors.modes[mode(name)], palette.ink)(.35),
   ]);
   else comparison = [
-    ['Morning rush · 07:00–09:59', profileFor(day).periods!.morning, '#afd8a6'],
-    ['Midday · 10:00–15:59', profileFor(day).periods!.midday, '#ffd096'],
+    ['Morning rush · 07:00–09:59', profileFor(day).periods!.morning, colors.groupA],
+    ['Midday · 10:00–15:59', profileFor(day).periods!.midday, colors.groupB],
   ];
   const scale = metric === 'share' ? 100 : bundle.scales[preset === 3 ? 'period' : view];
   const names = Object.fromEntries(boundary.features.map(({ properties }) => [properties.id, properties.name]));
@@ -196,7 +203,7 @@ function Distribution({ boundary, profile, unit, day, group, mode }: {
           <MapGraphic boundary={boundary} zones={profile.zones} zoneMetric={metric}
             origin={zone} label={zoneMetricLabel[metric] + ' share by departure zone'} onZone={setZone} />
           <figcaption><span>0%</span>{[0, .2, .4, .6, .8, 1].map(t =>
-            <i key={t} style={{background: interpolateRgb('#355c53', '#e5e99a')(t)}} />)}<span>100%</span>
+            <i key={t} style={{background: interpolateRgb(palette.scale, palette.highlight)(t)}} />)}<span>100%</span>
             <span className="distribution-no-data">Dark zones have no released estimate</span></figcaption>
         </figure>
         <div className="distribution-side">
@@ -291,8 +298,17 @@ export default function Geography({ data, hour, setHour, day, setDay }: {
 
   const profile = bundle?.profiles[day][mode + '/' + employment];
   const frame = useMemo(() => profile && selectFrame(profile, hour, view), [profile, hour, view]);
+  const geographyReady = Boolean(boundary && frame);
+  useEffect(() => {
+    if (!geographyReady || !['#flow-inspector', '#od-matrix'].includes(location.hash)) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (target instanceof HTMLDetailsElement) {
+      target.open = true;
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  }, [geographyReady]);
   const modeLabel = mode === allModes ? 'All modes' : data.modes[mode].label;
-  const arcColor = mode === allModes ? '#c8e6a5' : interpolateRgb(colors.modes[mode], '#faf4d9')(.5);
+  const arcColor = mode === allModes ? palette.highlight : interpolateRgb(colors.modes[mode], palette.ink)(.5);
   const ranked = useMemo(() => {
     if (!frame) return [];
     const ranked = frame[1].filter(edge => (!origin || edge[0] === origin) && (!destination || edge[1] === destination))
@@ -314,7 +330,7 @@ export default function Geography({ data, hour, setHour, day, setDay }: {
   return <div id="geography" className="geography">
     <section id="nyc-in-motion" className="chapter geo-chapter">
       <div className="wrap">
-        {sectionTitle('TIME MEETS PLACE', 'NYC in Motion', 'How do the spatial patterns of travel change throughout the day, across transportation modes, and across employment groups? Follow departures across the survey zones.')}
+        {sectionTitle('SURVEY GEOGRAPHY', 'Zone connections', 'Compare where published records or linked journeys start and end. Select a matrix cell to inspect the sample and focus its origin and destination.')}
         <div className="geo-shell" ref={shell}>
           <div className="geo-toolbar geo-choices">
             <label>Analysis unit<select value={unit} onChange={e => switchUnit(e.currentTarget.value as Unit)}>
@@ -330,76 +346,82 @@ export default function Geography({ data, hour, setHour, day, setDay }: {
             <button type="button" onClick={() => { setError(false); setRetry(n => n + 1); }}>Retry</button></div>
             : !boundary || !frame || !profile ? <div className="geo-state" role="status">Loading official boundaries and aggregate flows…</div>
             : <>
-              <div className="geo-scene">
-                <figure className="main-map-card">
-                  <Suspense fallback={<p className="geo-state" role="status">Loading map…</p>}><MapGraphic primary boundary={boundary} edges={frame[1]} base={frame[0][1]}
-                    origin={origin} destination={destination} onEdge={selectPair} color={arcColor} running={playing}
-                    selected={selected} label="NYC survey zones and aggregated departure connections"
-                    onZone={code => {
-                      setSelected(null);
-                      if (focusOn === 'origin') setOrigin(origin === code ? 0 : code);
-                      else setDestination(destination === code ? 0 : code);
-                    }}>
-                    <div className="geo-map-header">
-                      <p className="eyebrow">{dayNames[day]} · Eastern Time</p>
-                      <output aria-live={playing ? 'off' : 'polite'}>{timeLabel(hour, view)}</output>
-                      <span>{view === 'hour' ? 'Hourly departures' : 'Cumulative departures'}</span>
-                    </div>
-                    <details className="flow-ranking" open={matchMedia('(min-width: 950px)').matches}>
-                      <summary>Top connections</summary>
-                      {ranked.length ? <ol>{ranked.map(edge => {
-                        const within = edge[0] === edge[1];
-                        const active = selected?.[0] === edge[0] && selected[1] === edge[1];
-                        return <li key={pairId(edge[0], edge[1])}>
-                          <button type="button" aria-pressed={active} onClick={() => selectPair(edge[0], edge[1])}>
-                            <span><i className={within ? 'geo-ring-key' : 'geo-arrow-key'} />
-                              {zoneName(edge[0])}{within ? ' · within' : ' → ' + zoneName(edge[1])}</span>
-                            <b>{cellShare(flowValue(edge, frame[0][1], 'share'))}</b>
-                          </button>
-                        </li>;
-                      })}</ol> : <p>No released connections in this view.</p>}
-                      <p>Share of all selected departures</p>
-                    </details>
-                    {!ranked.length && <p className="map-empty">No released flows for this view</p>}
-                  </MapGraphic></Suspense>
-                  <figcaption className="geo-flow-legend">
-                    <span><i className="geo-arrow-key" style={{color: arcColor}} /> Cross-zone flow width</span>
-                    <span><i className="geo-ring-key" style={{color: arcColor}} /> Within-zone circle area</span>
-                    <span>Both encode share of selected departures.</span>
-                    <span className="map-mapped-share">{pct(percent(frame[0][3] + frame[0][4], frame[0][0]))} of observations mapped</span>
-                  </figcaption>
-                </figure>
-              </div>
               <div className="geo-player">
-                <div className="geo-play-actions">
-                  <button type="button" className="geo-play" onClick={() => {
-                    if (!playing && hour === 23) setHour(0);
-                    setPlaying(!playing);
-                  }}>{playing ? 'Pause' : 'Play'}</button>
-                  <button type="button" onClick={() => setHour(0)}>Restart</button>
-                </div>
                 <div className="geo-hour-control"><HourControl hour={hour} id="geo-hour" onHour={value => {
                   setPlaying(false); setHour(value);
                 }} /></div>
                 <label className="geo-field">Flow view<select value={view} onChange={e => setView(e.currentTarget.value as PlayView)}>
                   {option('hour', 'Hourly flow')}{option('cumulative', 'Cumulative flow')}</select></label>
-                <label className="geo-field">Playback speed<select value={speed} onChange={e => setSpeed(Number(e.currentTarget.value))}>
-                  {option(.5, '0.5×')}{option(1, '1×')}{option(2, '2×')}{option(4, '4×')}</select></label>
               </div>
               <div className="geo-focus geo-choices">
                 <label>Origin<select aria-label="Origin" value={origin} onChange={e => setOrigin(Number(e.currentTarget.value))}>{zoneOptions('All origins')}</select></label>
                 <label>Destination<select aria-label="Destination" value={destination} onChange={e => setDestination(Number(e.currentTarget.value))}>{zoneOptions('All destinations')}</select></label>
-                <label>Map click assigns<select value={focusOn} onChange={e => setFocusOn(e.currentTarget.value as 'origin' | 'destination')}>
-                  {option('origin', 'Origin zone')}{option('destination', 'Destination zone')}</select></label>
                 <button type="button" onClick={() => pickPair(0, 0)}>Clear zone focus</button>
               </div>
               <details className="geo-accounting">
                 <summary>Coverage and suppressed flows <strong>{pct(percent(frame[0][3] + frame[0][4], frame[0][0]))} mapped</strong></summary>
                 <Coverage frame={frame} unit={unit} focus={Boolean(origin || destination)} />
               </details>
-              <p className="geo-map-caption">{netNote} The moving highlights indicate direction. Their speed is illustrative. An hourly connection needs at least {boundary.screen.flows} respondents.
-                Cumulative lines sum released hourly cells; withheld departures remain in the denominator. The map draws up to 48 released cross-zone flows and every released within-zone circle.</p>
               <Matrix boundary={boundary} frame={frame} selected={[origin, destination]} onPick={pickPair} unit={unit} />
+              <details id="flow-inspector" className="detail-section flow-inspector"
+                onToggle={event => { if (!event.currentTarget.open) setPlaying(false); }}>
+                <summary>Open map for selected connections</summary>
+                <div className="geo-toolbar geo-choices geo-map-tools">
+                  <div className="geo-play-actions">
+                    <button type="button" className="geo-play" onClick={() => {
+                      if (!playing && hour === 23) setHour(0);
+                      setPlaying(!playing);
+                    }}>{playing ? 'Pause' : 'Play'}</button>
+                    <button type="button" onClick={() => setHour(0)}>Restart</button>
+                  </div>
+                  <label className="geo-field">Playback speed<select value={speed} onChange={e => setSpeed(Number(e.currentTarget.value))}>
+                    {option(.5, '0.5×')}{option(1, '1×')}{option(2, '2×')}{option(4, '4×')}</select></label>
+                  <label>Map click assigns<select value={focusOn} onChange={e => setFocusOn(e.currentTarget.value as 'origin' | 'destination')}>
+                    {option('origin', 'Origin zone')}{option('destination', 'Destination zone')}</select></label>
+                </div>
+                <div className="geo-scene">
+                  <figure className="main-map-card">
+                    <Suspense fallback={<p className="geo-state" role="status">Loading map…</p>}><MapGraphic primary boundary={boundary} edges={frame[1]} base={frame[0][1]}
+                      origin={origin} destination={destination} onEdge={selectPair} color={arcColor} running={playing}
+                      selected={selected} label="NYC survey zones and aggregated departure connections"
+                      onZone={code => {
+                        setSelected(null);
+                        if (focusOn === 'origin') setOrigin(origin === code ? 0 : code);
+                        else setDestination(destination === code ? 0 : code);
+                      }}>
+                      <div className="geo-map-header">
+                        <p className="eyebrow">{dayNames[day]} · Eastern Time</p>
+                        <output aria-live={playing ? 'off' : 'polite'}>{timeLabel(hour, view)}</output>
+                        <span>{view === 'hour' ? 'Hourly departures' : 'Cumulative departures'}</span>
+                      </div>
+                      <details className="flow-ranking" open={matchMedia('(min-width: 950px)').matches}>
+                        <summary>Top connections</summary>
+                        {ranked.length ? <ol>{ranked.map(edge => {
+                          const within = edge[0] === edge[1];
+                          const active = selected?.[0] === edge[0] && selected[1] === edge[1];
+                          return <li key={pairId(edge[0], edge[1])}>
+                            <button type="button" aria-pressed={active} onClick={() => selectPair(edge[0], edge[1])}>
+                              <span><i className={within ? 'geo-ring-key' : 'geo-arrow-key'} />
+                                {zoneName(edge[0])}{within ? ' · within' : ' → ' + zoneName(edge[1])}</span>
+                              <b>{cellShare(flowValue(edge, frame[0][1], 'share'))}</b>
+                            </button>
+                          </li>;
+                        })}</ol> : <p>No released connections in this view.</p>}
+                        <p>Share of all selected departures</p>
+                      </details>
+                      {!ranked.length && <p className="map-empty">No released flows for this view</p>}
+                    </MapGraphic></Suspense>
+                    <figcaption className="geo-flow-legend">
+                      <span><i className="geo-arrow-key" style={{color: arcColor}} /> Cross-zone flow width</span>
+                      <span><i className="geo-ring-key" style={{color: arcColor}} /> Within-zone circle area</span>
+                      <span>Both encode share of selected departures.</span>
+                      <span className="map-mapped-share">{pct(percent(frame[0][3] + frame[0][4], frame[0][0]))} of observations mapped</span>
+                    </figcaption>
+                  </figure>
+                </div>
+                <p className="geo-map-caption">{netNote} The moving highlights indicate direction. Their speed is illustrative. An hourly connection needs at least {boundary.screen.flows} respondents.
+                  Cumulative lines sum released hourly cells; withheld departures remain in the denominator. The map draws up to 48 released cross-zone flows and every released within-zone circle.</p>
+              </details>
             </>}
         </div>
       </div>

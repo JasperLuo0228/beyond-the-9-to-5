@@ -10,6 +10,7 @@ files = [
     web / "package.json", web / "pnpm-lock.yaml", web / "pnpm-workspace.yaml",
     web / "index.html", web / "tsconfig.json", web / "vite.config.js",
     web / "public" / "data" / "mobility.json",
+    web / "public" / "data" / "mode-analysis.json",
     web / "public" / "data" / "cms-zones.geojson",
     web / "public" / "data" / "geography-published.json",
     web / "public" / "data" / "geography-linked.json",

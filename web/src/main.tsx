@@ -1,419 +1,69 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/dm-sans';
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import './style.css';
-import {
-  colors, dayNames, fmtHour, focusGroups, hourShares, hours, integer, peak,
-  pct, percent, pp, rollup, shareAt, shortEmployment, sum,
-  type Day, type MobilityData, type Unit,
-} from './data';
-import { ChartTable, Clock, heatColor, HourControl, LineChart, Slope, type Curve } from './charts';
-import Geography from './geography';
+import './geo.css';
+import { fmtHour, integer, pp, sum, type MobilityData } from './data';
 import Story from './story';
+import ModeLab from './mode-lab';
+import { colors, palette } from './theme';
 
 const dataUrl = import.meta.env.BASE_URL + 'data/mobility.json';
 const sourceUrl = import.meta.env.BASE_URL + 'source.zip';
-const midpoint = [10, 11, 12, 13, 14, 15];
-
-function Options<T extends string>({ values, selected, onSelect, label }: {
-  values: { value: T; label: string }[]; selected: T; onSelect: (value: T) => void; label: string;
-}) {
-  return <div className="segmented" role="group" aria-label={label}>
-    {values.map(({ value, label: text }) => <button type="button" key={value}
-      aria-pressed={selected === value} onClick={() => onSelect(value)}>{text}</button>)}
-  </div>;
-}
-
-const dayOptions = (['All', 'Weekday', 'Weekend'] as const).map(value => ({ value, label: dayNames[value] }));
-const unitOptions = [
-  { value: 'published', label: 'Published records' },
-  { value: 'linked', label: 'Linked journeys' },
-] as const;
-
-function UnitNote({ unit = 'published' }: { unit?: Unit }) {
-  return <span className="unit-note">
-    {unit === 'published' ? 'Official citywide Trip weights · published records' : 'Unweighted sample · linked journey starts'}
-  </span>;
-}
-
-function Headline({ label, title, description }: { label: string; title: string; description: ReactNode }) {
-  return <header className="section-head">
-    <div><p className="eyebrow">{label}</p><h2>{title}</h2></div>
-    <p className="section-intro">{description}</p>
-  </header>;
-}
-
-function SupportingClock({ data, off, day, setDay, hour, setHour }: {
-  data: MobilityData; off: number[]; day: Day; setDay: (day: Day) => void;
-  hour: number; setHour: (hour: number) => void;
-}) {
-  const [view, setView] = useState<'clock' | 'linear'>('clock');
-  const sample = data.published[day].overall;
-  const overall = data.published.All.overall;
-  const curve = { label: day, values: hourShares(sample), color: day === 'Weekend' ? '#ffd298' : '#b2dec3' };
-  return <details className="supporting-clock wrap" id="mobility-clock">
-    <summary>Open the radial Mobility Clock</summary>
-    <div className="clock-panel">
-      <header className="clock-heading">
-        <div><p className="eyebrow">24 HOURS · EASTERN TIME</p><h2>Mobility Clock</h2></div>
-        <Options values={dayOptions} selected={day} onSelect={setDay} label="Clock day" />
-      </header>
-      <div className={'clock-stage ' + day.toLowerCase()}>
-        {view === 'clock' ? <Clock profile={sample} rush={data.windows.standard} hour={hour} onHour={setHour} day={day} />
-          : <div className="clock-linear">
-            <LineChart curves={[curve]} rush={data.windows.standard} hour={hour} onHour={setHour}
-              label={'Hourly share of ' + day.toLowerCase() + ' weighted departures'} dark maxValue={10} />
-            <HourControl id="clock-linear-hour" hour={hour} onHour={setHour} />
-          </div>}
-      </div>
-      <div className="clock-bottom">
-        <div><span className="clock-offpeak">{pct(shareAt(sample, off))}</span><span className="clock-caption"> off-peak</span></div>
-        <div className="clock-actions">
-          <span className="legend-item"><i className="rush-key" /> Rush windows</span>
-          <button type="button" className="text-button" onClick={() => setView(view === 'clock' ? 'linear' : 'clock')}>
-            {view === 'clock' ? 'Linear view' : 'Clock view'}
-          </button>
-        </div>
-      </div>
-      <p className="clock-live" aria-live="off">{fmtHour(hour)} · {pct(curve.values[hour])} of {dayNames[day].toLowerCase()} departures · {integer(sample.counts[hour])} records</p>
-      <UnitNote />
-    </div>
-  </details>;
-}
-
-function DailyPulse({ data, off, hour, setHour }: {
-  data: MobilityData; off: number[]; hour: number; setHour: (hour: number) => void;
-}) {
-  const worksheet = data.published;
-  const weekday = worksheet.Weekday.overall;
-  const weekend = worksheet.Weekend.overall;
-  const weekdayOff = shareAt(weekday, off)!;
-  const weekendOff = shareAt(weekend, off)!;
-  const curves = [
-    { label: 'Weekday', values: hourShares(weekday), color: colors.weekday },
-    { label: 'Weekend', values: hourShares(weekend), color: colors.weekend, dashed: true },
-  ];
-  return <section id="daily-pulse" className="chapter">
-    <div className="wrap">
-      <Headline label="WHEN NEW YORK MOVES" title="The city’s daily pulse"
-        description={<>Weekday departures cluster around the commute. On weekends a larger share falls outside the two rush windows, and the busiest hour moves earlier.</>} />
-      <div className="stat-band">
-        <div><strong>{pct(weekdayOff)}</strong><span>Weekday off-peak</span></div>
-        <div><strong>{pct(weekendOff)}</strong><span>Weekend off-peak</span></div>
-        <div><strong>{(weekendOff - weekdayOff).toFixed(1)}<small> pp</small></strong><span>Weekend–weekday gap</span></div>
-      </div>
-      <figure className="figure paper-chart">
-        <header className="figure-head"><div><h3>A day in departures</h3><UnitNote /></div>
-          <div className="line-legend">{curves.map(curve => <span key={curve.label} className="legend-item">
-            <i className={curve.dashed ? 'line-swatch dashed' : 'line-swatch'} style={{ color: curve.color }} /> {curve.label}</span>)}</div>
-        </header>
-        <LineChart curves={curves} hour={hour} onHour={setHour} rush={data.windows.standard}
-          label="Weighted share of departures within weekdays and weekends, across 24 hours" />
-        <div className="chart-footer">
-          <HourControl id="daily-hour" hour={hour} onHour={setHour} />
-          <p className="live-values" aria-live="polite"><b>{fmtHour(hour)} ET</b> · Weekday {pct(curves[0].values[hour])} · Weekend {pct(curves[1].values[hour])}</p>
-        </div>
-        <figcaption>Shading marks 07:00–09:59 and 16:00–18:59 ET. The weighted weekday profile peaks at <b>{peak(weekday)}</b> and the weekend profile at <b>{peak(weekend)}</b>. Each line sums to 100% within its day type.</figcaption>
-        <ChartTable curves={curves} label="View the hourly values as a table" />
-      </figure>
-    </div>
-  </section>;
-}
-
-function CityAtHour({ data }: { data: MobilityData }) {
-  const [hour, setHour] = useState(6);
-  const [view, setView] = useState<'mix' | 'timing'>('mix');
-  const [modeIndex, setMode] = useState(data.modes.findIndex(mode => mode.label === 'Public transit'));
-  const { overall, modes } = data.published.All;
-  const transitIndex = data.modes.findIndex(mode => mode.label === 'Public transit');
-  const transit = modes[transitIndex];
-  const transitAtSix = percent(transit.mass[6], overall.mass[6]);
-  const allMass = sum(overall.mass);
-  const selectedBase = overall.mass[hour];
-  const mode = modes[modeIndex];
-  const timing = { label: data.modes[modeIndex].label, values: hourShares(mode), color: colors.modes[modeIndex] };
-  return <section id="moving" className="chapter tinted">
-    <div className="wrap">
-      <Headline label="MODES OF TRAVEL" title="NYC at any hour"
-        description={<>At <b>06:00</b>, public transit makes up <b>{pct(transitAtSix)}</b> of weighted departures. But across public transit’s own departures, its peak is <b>{peak(transit)}</b>. One measure asks <em>which mode at this hour</em>; the other asks <em>which hour for this mode</em>.</>} />
-      <div className="story-grid mode-grid">
-        <aside className="story-aside">
-          <UnitNote />
-          <h3>Choose an hour</h3>
-          <div className="selected-time" aria-hidden="true">{fmtHour(hour)}<small> ET</small></div>
-          <HourControl id="mode-hour" hour={hour} onHour={setHour} />
-          <p className="sample-meta" aria-live="polite">{integer(overall.counts[hour])} published records · {integer(overall.hourlyPeople![hour])} distinct respondents in this hour</p>
-          <div className="denominator-note"><b>Two perspectives</b><p>Mode mix, P(mode | hour), divides by all activity in the selected hour. Mode timing, P(hour | mode), divides by all activity on the selected mode.</p></div>
-        </aside>
-        <figure className="figure mode-figure paper-chart">
-          <Options values={[{ value: 'mix', label: 'Mode mix at this hour' }, { value: 'timing', label: 'Timing within a mode' }]}
-            selected={view} onSelect={setView} label="Mode chart conditioning" />
-          {view === 'mix' ? <>
-            <h3>How people travel at {fmtHour(hour)}</h3>
-            <div className="mix-label"><span>Mode</span><span>{fmtHour(hour)}</span><span>Other hours</span></div>
-            <ul className="mix-list">
-              {data.modes.map((item, i) => {
-                const current = percent(modes[i].mass[hour], selectedBase);
-                const rest = percent(sum(modes[i].mass) - modes[i].mass[hour], allMass - selectedBase);
-                return <li key={item.label}>
-                  <div className="mix-label"><span><i style={{ background: colors.modes[i] }} />{item.label}</span>
-                    <b>{pct(current)}</b><span>{pct(rest)}</span></div>
-                  <div className="mix-track" aria-hidden="true">
-                    <span style={{ width: (current ?? 0) + '%', background: colors.modes[i] }} />
-                    <i style={{ left: (rest ?? 0) + '%' }} />
-                  </div>
-                  <small>{integer(modes[i].counts[hour])} records · {integer(modes[i].hourlyPeople![hour])} respondents</small>
-                </li>;
-              })}
-            </ul>
-            <figcaption>Each percentage column sums to 100% before rounding, including Unknown. The narrow marker shows the share across all other hours combined.</figcaption>
-          </> : <>
-            <label className="select-label" htmlFor="rhythm-mode">Transportation mode
-              <select id="rhythm-mode" value={modeIndex} onChange={event => setMode(Number(event.currentTarget.value))}>
-                {data.modes.map((item, i) => <option key={item.label} value={i}>{item.label}</option>)}
-              </select>
-            </label>
-            <LineChart curves={[timing]} hour={hour} onHour={setHour} rush={data.windows.standard}
-              label={'Weighted share of daily departures within ' + timing.label} />
-            <p className="live-values"><b>{pct(timing.values[hour])}</b> of this mode’s departures occur at {fmtHour(hour)}. Peak: {peak(mode)}.</p>
-            <figcaption>{integer(sum(mode.counts))} published records · {integer(mode.people)} distinct respondents using this mode.</figcaption>
-            <ChartTable curves={[timing]} label="View the hourly values as a table" />
-          </>}
-        </figure>
-      </div>
-    </div>
-  </section>;
-}
-
-function EmploymentSelect({ id, text, value, change, groups }: {
-  id: string; text: string; value: string; change: (x: string) => void; groups: string[];
-}) {
-  return <label className="select-label" htmlFor={id}>{text}
-    <select id={id} value={value} onChange={event => change(event.currentTarget.value)}>
-      {groups.map(group => <option key={group} value={group}>{shortEmployment(group)}</option>)}
-    </select>
-  </label>;
-}
-
-function EmploymentStory({ data, off, allMask }: { data: MobilityData; off: number[]; allMask: number }) {
-  const [a, setA] = useState(focusGroups.full);
-  const [b, setB] = useState(focusGroups.noSeek);
-  const groups = data.employment.slice(1);
-  const forGroup = (group: string, day: Day) => rollup(data.published[day].filters[group], allMask);
-  const lineFor = (group: string, color: string, dashed = false) => ({
-    label: shortEmployment(group), weekday: shareAt(forGroup(group, 'Weekday'), off),
-    weekend: shareAt(forGroup(group, 'Weekend'), off), color, dashed,
-  });
-  const lines = [lineFor(a, colors.groupA), lineFor(b, colors.groupB, true)];
-  const baseline = [lineFor(focusGroups.full, colors.groupA), lineFor(focusGroups.noSeek, colors.groupB)];
-  const diff = baseline[1].weekday! - baseline[0].weekday!;
-  const extremes = groups.flatMap(group => (['Weekday', 'Weekend'] as const)
-    .map(day => shareAt(forGroup(group, day), off)).filter((value): value is number => value !== null));
-  const domain: [number, number] = [Math.floor((Math.min(...extremes) - 3) / 5) * 5,
-    Math.ceil((Math.max(...extremes) + 3) / 5) * 5];
-  return <section id="work" className="chapter">
-    <div className="wrap">
-      <Headline label="WORK AND THE CLOCK" title="Beyond the 9-to-5"
-        description={<>On weekdays, departures by people not employed and not seeking work are <b>{diff.toFixed(1)} points more off-peak</b> than full-time workers’ departures. On weekends that gap is smaller and points the other way.</>} />
-      <div className="story-grid employment-grid">
-        <figure className="figure paper-chart slope-figure">
-          <header className="figure-head"><div><h3>Off-peak share from weekday to weekend</h3><UnitNote /></div></header>
-          <div className="control-pair">
-            <EmploymentSelect id="work-group-a" text="Group A" value={a} change={setA} groups={groups} />
-            <EmploymentSelect id="work-group-b" text="Group B" value={b} change={setB} groups={groups} />
-          </div>
-          <Slope lines={lines} domain={domain} />
-          <div className="table-scroll"><table className="slope-table">
-            <thead><tr><th scope="col">Employment group</th><th scope="col">Weekday</th><th scope="col">Weekend</th></tr></thead>
-            <tbody>{lines.map((item, i) => <tr key={i}><th scope="row">
-              <i className={item.dashed ? 'line-swatch dashed' : 'line-swatch'} style={{ color: item.color }} />{item.label}</th>
-              <td>{pct(item.weekday)}</td><td>{pct(item.weekend)}</td></tr>)}</tbody>
-          </table></div>
-          {(forGroup(a, 'Weekday').people < 50 || forGroup(b, 'Weekday').people < 50
-            || forGroup(a, 'Weekend').people < 50 || forGroup(b, 'Weekend').people < 50) &&
-            <p className="small-sample">Small sample. At least one group/day combination has fewer than 50 respondents.</p>}
-          <figcaption>Each point uses all weighted departures within its employment group and day type.</figcaption>
-        </figure>
-        <aside className="work-aside">
-          <p className="eyebrow">THE WEEKDAY GAP, WITHIN MODES</p>
-          <h3>Beyond the mode mix</h3>
-          <p>Among weekday departures, people not seeking work have a higher off-peak share within all three major modes.</p>
-          <dl className="mode-gaps">{['Walking', 'Public transit', 'Private vehicle'].map(label => {
-            const i = data.modes.findIndex(item => item.label === label);
-            const forMode = (group: string) => rollup(data.published.Weekday.filters[group], 1 << i);
-            const gap = shareAt(forMode(focusGroups.noSeek), off)! - shareAt(forMode(focusGroups.full), off)!;
-            return <div key={label}><dt><i style={{ background: colors.modes[i] }} />{label}</dt><dd>{pp(gap)}</dd></div>;
-          })}</dl>
-          <p className="caption">Differences describe observed departure timing. They do not establish an effect of employment.</p>
-        </aside>
-      </div>
-    </div>
-  </section>;
-}
-
-function EmploymentTiming({ data, allMask }: { data: MobilityData; allMask: number }) {
-  const [heatDay, setHeatDay] = useState<Day>('All');
-  const [heatGroup, setHeatGroup] = useState(focusGroups.full);
-  const [heatHour, setHeatHour] = useState(17);
-  const groups = data.employment.slice(1);
-  const forGroup = (group: string, day: Day) => rollup(data.published[day].filters[group], allMask);
-  const heatRows = groups.map(group => {
-    const profile = forGroup(group, heatDay);
-    return { label: group, profile, shares: hourShares(profile) };
-  });
-  const heatSelected = heatRows.find(row => row.label === heatGroup)!;
-  const heatMax = Math.ceil(Math.max(...heatRows.flatMap(row => row.shares)));
-  return <section id="employment-timing" className="chapter">
-    <div className="wrap">
-      <figure className="figure paper-chart heat-figure">
-        <header className="figure-head">
-          <div><h3>When each employment group departs</h3><UnitNote /></div>
-          <Options values={dayOptions} selected={heatDay} onSelect={setHeatDay} label="Heatmap day" />
-        </header>
-        <p className="caption">Darker cells show a larger share of that employment group’s departures. Select a cell or scroll to see every hour.</p>
-        <div className="heat-scroll" tabIndex={0} aria-label="Scrollable 24-hour employment heatmap">
-          <table className="heatmap">
-            <thead><tr><th scope="col">Employment</th>{hours.map(hour => <th key={hour} scope="col">
-              {hour % 3 === 0 || hour === 23 ? String(hour).padStart(2, '0') : <span className="sr-only">{fmtHour(hour)}</span>}</th>)}</tr></thead>
-            <tbody>{heatRows.map(row => <tr key={row.label}>
-              <th scope="row">{shortEmployment(row.label)}{row.profile.people < 50 && <small>Small sample</small>}</th>
-              {hours.map(hour => <td key={hour}>
-                <button type="button" style={{ background: heatColor(row.shares[hour], heatMax) }}
-                  aria-label={shortEmployment(row.label) + ', ' + fmtHour(hour) + ', ' + pct(row.shares[hour])}
-                  aria-pressed={heatGroup === row.label && heatHour === hour}
-                  tabIndex={heatHour === hour ? 0 : -1}
-                  onKeyDown={event => {
-                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-                    event.preventDefault();
-                    const next = Math.max(0, Math.min(23, hour + (event.key === 'ArrowRight' ? 1 : -1)));
-                    const cells = event.currentTarget.closest('tr')!.querySelectorAll('button');
-                    cells[next]?.focus();
-                  }}
-                  onFocus={() => { setHeatGroup(row.label); setHeatHour(hour); }}
-                  onClick={() => { setHeatGroup(row.label); setHeatHour(hour); }}
-                />
-              </td>)}
-            </tr>)}</tbody>
-          </table>
-        </div>
-        <div className="heat-bottom">
-          <div className="heat-legend" aria-label={'Color scale, 0 to ' + heatMax + ' percent'}>
-            <span>0%</span>{[0, .2, .4, .6, .8, 1].map(value => <i key={value} style={{ background: heatColor(value * heatMax, heatMax) }} />)}<span>{heatMax}%</span>
-          </div>
-          <p className="live-values" aria-live="polite"><b>{shortEmployment(heatGroup)} · {fmtHour(heatHour)}</b> · {pct(heatSelected.shares[heatHour])} · {integer(heatSelected.profile.counts[heatHour])} records ({integer(heatSelected.profile.people)} respondents in the group)</p>
-        </div>
-        <ChartTable curves={heatRows.map(row => ({ label: shortEmployment(row.label), values: row.shares, color: '' }))}
-          label="View the heatmap values as a table" />
-      </figure>
-    </div>
-  </section>;
-}
-
-function Explorer({ data, off, allMask }: { data: MobilityData; off: number[]; allMask: number }) {
-  const [unit, setUnit] = useState<Unit>('published');
-  const [day, setDay] = useState<Day>('All');
-  const [mask, setMask] = useState(allMask);
-  const [a, setA] = useState(focusGroups.full);
-  const [b, setB] = useState(focusGroups.noSeek);
-  const [hour, setHour] = useState(17);
-  const filtered = data[unit][day].filters;
-  const groups = [
-    { label: a, profile: rollup(filtered[a], mask), color: colors.groupA, dashed: false },
-    { label: b, profile: rollup(filtered[b], mask), color: colors.groupB, dashed: true },
-  ];
-  const curves: Curve[] = groups.filter(group => sum(group.profile.mass) > 0).map(group => ({
-    ...group, label: shortEmployment(group.label), values: hourShares(group.profile),
-  }));
-  const unitName = unit === 'published' ? 'published records' : 'linked journeys';
-  const selectedModes = data.modes.filter((_, i) => mask & (1 << i));
-  return <section id="departure-profiles" className="chapter explorer">
-    <div className="wrap">
-      <Headline label="INTERACTIVE EXPLORER" title="Explore your rhythm"
-        description={<>Compare two employment groups across the modes and days you choose. Each line is normalized within its own selection.</>} />
-      <div className="explorer-layout">
-        <div className="explorer-controls">
-          <div><p className="field-title">Analysis unit</p>
-            <Options values={[...unitOptions]} selected={unit} onSelect={setUnit} label="Explorer analytical unit" /></div>
-          <div><p className="field-title">Departure day</p>
-            <Options values={dayOptions} selected={day} onSelect={setDay} label="Explorer day" /></div>
-          <details className="mode-picker" open>
-            <summary>Transportation modes <span>{selectedModes.length} of {data.modes.length}</span></summary>
-            <div className="mode-choice-actions">
-              <button type="button" onClick={() => setMask(allMask)}>Select all</button>
-              <button type="button" onClick={() => setMask(0)}>Clear</button>
-            </div>
-            {data.modes.map((mode, i) => <label key={mode.label}>
-              <input type="checkbox" checked={Boolean(mask & (1 << i))}
-                onChange={() => setMask(current => current ^ (1 << i))} />
-              <i style={{ background: colors.modes[i] }} />{mode.label}
-            </label>)}
-          </details>
-          <EmploymentSelect id="explorer-group-a" text="Group A" value={a} change={setA} groups={data.employment} />
-          <EmploymentSelect id="explorer-group-b" text="Group B" value={b} change={setB} groups={data.employment} />
-        </div>
-        <div className="explorer-results">
-          <div className="explorer-heading"><h3>{dayNames[day]} · {unitName}</h3><UnitNote unit={unit} /></div>
-          <div className="group-results" aria-live="polite">
-            {groups.map((group, i) => <div className="group-summary" key={i} style={{ borderTopColor: group.color }}>
-              <h4><i className={group.dashed ? 'line-swatch dashed' : 'line-swatch'} style={{ color: group.color }} />{shortEmployment(group.label)}</h4>
-              <p className="sample-meta">{integer(sum(group.profile.counts))} {unitName} · {integer(group.profile.people)} respondents</p>
-              {group.profile.people > 0 && group.profile.people < 50 && <p className="small-sample">Small sample · fewer than 50 respondents</p>}
-              {mask !== 0 && group.profile.people === 0 && <p className="small-sample">No observations for this group and selection.</p>}
-              <dl><div><dt>Off-peak</dt><dd>{pct(shareAt(group.profile, off))}</dd></div>
-                <div><dt>Midday</dt><dd>{pct(shareAt(group.profile, midpoint))}</dd></div></dl>
-            </div>)}
-          </div>
-          {curves.length ? <>
-            <LineChart curves={curves} hour={hour} onHour={setHour} rush={data.windows.standard}
-              label={'Hourly shares by selected group, ' + unitName + ', ' + dayNames[day]} />
-            <div className="chart-footer"><HourControl id="explorer-hour" hour={hour} onHour={setHour} />
-              <p className="live-values" aria-live="polite">
-                <b>{fmtHour(hour)} ET</b>{curves.map((curve, i) => <span key={i}> · {curve.label} {pct(curve.values[hour])}</span>)}
-              </p>
-            </div>
-            <ChartTable curves={curves} label="View the comparison as a table" />
-          </> : <p className="empty-state" role="status">{mask === 0
-            ? 'Select at least one transportation mode to see departures.'
-            : 'There are no observations for these selections. Try another group, day, or mode.'}</p>}
-          <p className="caption">Sample sizes are unweighted. Respondents may contribute to both selections. Midday is 10:00–15:59 ET.</p>
-        </div>
-      </div>
-    </div>
-  </section>;
-}
-
 function Method({ data }: { data: MobilityData }) {
   const [contrast, setContrast] = useState(0);
   const max = Math.ceil(Math.max(...data.sensitivity.scenarios.flatMap(row => row.gaps.map(Math.abs))) / 5) * 5;
   const showWindow = (range: number[]) => fmtHour(range[0]) + '–' + fmtHour(range.at(-1)!).slice(0, 2) + ':59';
-  return <section id="methodology" className="chapter methodology">
-    <div className="wrap">
-      <Headline label="METHODS AND SOURCES" title="How we read the survey"
-        description={<>The same records can answer different questions depending on what counts as a departure. Here is how the survey was used and what changes when those choices change.</>} />
-      <div className="method-grid">
-        <div className="method-accordion">
-          <details open><summary>Who and when the survey covers</summary><p>NYC DOT fielded the 2024 Citywide Mobility Survey from May 6 to June 22, 2024. This analysis describes departures by surveyed adult NYC residents in the sampling frame, including travel outside the city. It does not represent visitors, all movement in NYC, or year-round travel.</p></details>
-          <details><summary>Published records and linked journeys</summary><p>The main view uses {integer(sum(data.published.All.overall.counts))} published Trip records from {integer(data.published.All.overall.people)} respondents, with official citywide Trip weights. Some records are journey components. The companion view uses {integer(sum(data.linked.All.overall.counts))} linked journeys from {integer(data.linked.All.overall.people)} respondents, one first departure per linked trip, without weights.</p></details>
-          <details><summary>Synthetic access and egress</summary><p>DOT adds synthetic records when a transit access or egress leg is missing. An access timestamp can be copied from the next transit component. It may therefore be later than the actual journey start. The no-synthetic sensitivity keeps the same official weights and removes those rows.</p></details>
-          <details><summary>Weights, diary length, and uncertainty</summary><p>Trip weights apply to published rows. NYC DOT provides no official linked-journey weight. The candidate first-component weight appears only in sensitivity analysis. Smartphone diaries are longer than web and phone diaries, so the unweighted journey sample gives more influence to people with more trips or recorded days. These are descriptive comparisons, with no significance or causal claims.</p></details>
-          <details><summary>Mode mappings and missing categories</summary><p>Unknown mode remains in the share denominator. The explorer shows all observed employment groups. Fewer than 50 distinct respondents is flagged as a small sample.</p>
-            <ul className="crosswalk">{data.modes.map(mode => <li key={mode.label}>{mode.label} · {mode.label === 'Unknown'
-              ? '995, blank, or unrecognized' : mode.codes.join(', ')}</li>)}</ul></details>
-          <details><summary>Survey sources and project code</summary>
-            <ul className="source-links">
-              <li><a href="https://data.cityofnewyork.us/d/wgnh-qwsg">2024 CMS Trip</a></li>
-              <li><a href="https://data.cityofnewyork.us/d/i2im-iqtt">2024 CMS Person</a></li>
-              <li><a href="https://data.cityofnewyork.us/d/naav-ygga">2024 CMS Day</a></li>
-              <li><a href="https://data.cityofnewyork.us/d/5mb3-padx">2024 CMS Household</a></li>
-              <li><a href="https://data.cityofnewyork.us/d/sx7h-iavd">CMS Survey Zone Boundaries</a></li>
-              <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-user-guide.pdf">NYC DOT CMS User Guide</a></li>
-              <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-report.pdf">2024 CMS Survey Results</a></li>
-              <li><a href={sourceUrl} download>Download project frontend and export source</a></li>
-            </ul>
-          </details>
+  return <div className="methodology wrap">
+    <section id="data-and-sources" className="method-section">
+      <h2>Data &amp; Sources</h2>
+      <p>The NYC DOT survey recorded travel by adult NYC residents from May 6 to June 22, 2024. Resident travel outside the city is included. The survey does not cover visitors or represent year-round travel.</p>
+      <details id="reproduce" className="method-disclosure"><summary>Survey sources and project code</summary>
+        <ul className="source-links">
+          <li><a href="https://data.cityofnewyork.us/d/wgnh-qwsg">Citywide Mobility Survey – Trip 2024</a></li>
+          <li><a href="https://data.cityofnewyork.us/d/i2im-iqtt">Citywide Mobility Survey – Person 2024</a></li>
+          <li><a href="https://data.cityofnewyork.us/d/naav-ygga">Citywide Mobility Survey – Day 2024</a></li>
+          <li><a href="https://data.cityofnewyork.us/d/5mb3-padx">Citywide Mobility Survey – Household 2024</a></li>
+          <li><a href="https://data.cityofnewyork.us/d/sx7h-iavd">Citywide Mobility Survey Zone Boundaries</a></li>
+          <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-user-guide.pdf">NYC DOT survey user guide</a></li>
+          <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-report.pdf">NYC DOT survey results</a></li>
+          <li><a href="https://github.com/JasperLuo0228/beyond-the-9-to-5#reproducing-the-research">Repository, notebooks, and input manifest</a></li>
+          <li><a href={sourceUrl} download>Download website source and released aggregates</a></li>
+        </ul>
+      </details>
+      <details className="method-disclosure"><summary>Reproduce the analysis</summary>
+        <p>Restore the pinned inputs listed in the repository, install its Python requirements, and run notebooks 02 and 03 in order. The website export scripts rebuild and validate the public aggregates from those outputs. The repository also documents the trip-structure, geography, and weighting audits.</p>
+      </details>
+      <p>Yuhan Chi, Yihan Wang, and Ruiming Luo · Columbia University STAT5702</p>
+    </section>
+    <section id="methodology" className="method-section">
+      <h2>Methodology</h2>
+      <p>The Story uses official citywide Trip weights. Explore can also show unweighted linked-journey starts from the survey sample.</p>
+      <details id="counts-and-weights" className="method-disclosure"><summary>Trip records, linked journeys, and weights</summary>
+        <div className="method-units">
+          <div><h3>Published Trip records</h3><p><strong>{integer(sum(data.published.All.overall.counts))}</strong> records from {integer(data.published.All.overall.people)} respondents. Official citywide Trip weights apply to published rows, which can include components of a journey.</p></div>
+          <div><h3>Linked journey starts</h3><p><strong>{integer(sum(data.linked.All.overall.counts))}</strong> starts from {integer(data.linked.All.overall.people)} respondents. Each eligible linked journey contributes one unweighted start. NYC DOT supplies no official linked-journey weight.</p></div>
         </div>
+        <p>We checked identifiers and diary completion and reconstructed departures in Eastern Time. Published records require a valid departure, a complete assigned diary day, and a positive citywide Trip weight. Linked journeys use the first valid departure in verified component order and require a complete starting diary day.</p>
+      </details>
+      <details className="method-disclosure"><summary>Synthetic records and mode definitions</summary>
+        <p>NYC DOT adds synthetic access or egress records when a transit component is missing. An access timestamp can be copied from the next transit leg, which can place it later than the actual start. The no-synthetic check omits synthetic rows and keeps the published weights for the other rows.</p>
+        <p>Published rows use the released mode type. Linked journeys use the highest valid mode type among nonsynthetic components as a proxy for main mode. The official benchmark comparison is documented in the project’s mode audit. Unknown remains in the denominator and includes code 995, blank, and unrecognized responses.</p>
+        <ul className="crosswalk">{data.modes.map(mode => <li key={mode.label}>{mode.label} · {mode.label === 'Unknown'
+          ? '995, blank, or unrecognized' : mode.codes.join(', ')}</li>)}</ul>
+      </details>
+      <details className="method-disclosure"><summary>What each percentage measures</summary>
+        <dl className="denominator-list">
+          <div><dt>Hourly Departure Heatmap</dt><dd>Each hour’s share of departures across the day within its row, day type, and analysis unit.</dd></div>
+          <div><dt>Transportation Mode Composition</dt><dd>Each mode’s share of departures in the selected hour and group, including Unknown.</dd></div>
+          <div><dt>Story origin–destination share</dt><dd>Each connection’s share of all departures in the selected hour and group, including withheld and unmapped activity.</dd></div>
+        </dl>
+      </details>
+    </section>
+    <section id="robustness" className="method-section">
+      <h2>Robustness &amp; Limitations</h2>
         <figure className="figure paper-chart sensitivity">
           <h3>What holds across analyses?</h3>
           <label className="select-label" htmlFor="sensitivity-contrast">Off-peak contrast
@@ -425,31 +75,32 @@ function Method({ data }: { data: MobilityData }) {
             <div><span>{row.label}</span><b>{pp(row.gaps[contrast])}</b></div>
             <div className="sensitivity-track" aria-hidden="true"><span style={{
               width: (Math.abs(row.gaps[contrast]) / max * 100) + '%',
-              background: row.scenario.startsWith('linked') ? '#3c6795' : colors.weekday,
+              background: row.scenario.startsWith('linked') ? colors.groupB : colors.groupA,
             }} /></div>
           </li>)}</ul>
-          <figcaption>The direction holds for each gap. The weekend daily peak shifts from {peak(data.published.Weekend.overall)} for weighted published records to {peak(data.linked.Weekend.overall)} for unweighted linked starts. The sample-level candidate is shown for sensitivity only.</figcaption>
+          <figcaption>Each row reports the selected off-peak gap in percentage points. The candidate linked-journey weight is included only as a sensitivity check.</figcaption>
           <details className="chart-table"><summary>See the alternate rush windows</summary>
             <p className="caption">Expanded windows are {showWindow(data.windows.expanded.am)} and {showWindow(data.windows.expanded.pm)}. Narrow windows are {showWindow(data.windows.narrow.am)} and {showWindow(data.windows.narrow.pm)}. All times are Eastern.</p>
           </details>
         </figure>
-      </div>
-    </div>
-  </section>;
+      <details id="limitations" className="method-disclosure"><summary>Survey and geographic limitations</summary>
+        <p>Respondents may contribute multiple records and some use longer diaries. The unweighted journey sample gives more influence to people who recorded more departures. Estimates are descriptive. Small sample flags indicate limited respondents and do not measure uncertainty.</p>
+        <p>The map uses 12 released survey-zone polygons and schematic connections between their representative points. The street basemap provides context. Hourly links require at least five distinct respondents and released zone summaries require at least 30. Unreleased cells can be absent or withheld. Both withheld and unmapped activity remain in the relevant denominator.</p>
+      </details>
+    </section>
+  </div>;
 }
 
 type Experience = 'story' | 'explore' | 'behind';
 function experienceFor(hash: string): Experience {
-  if (['#explore', '#nyc-in-motion', '#geography', '#two-new-yorks', '#zone-distribution',
-    '#spatial-comparisons', '#zone-timing', '#departure-profiles', '#work'].includes(hash)) return 'explore';
-  if (['#behind', '#methodology', '#daily-pulse', '#moving', '#mobility-clock', '#employment-timing'].includes(hash)) return 'behind';
+  if (['#explore', '#nyc-in-motion', '#od-matrix', '#flow-inspector', '#geography', '#two-new-yorks', '#zone-distribution',
+    '#spatial-comparisons', '#zone-timing', '#departure-profiles', '#work', '#moving', '#employment-timing'].includes(hash)) return 'explore';
+  if (['#behind', '#data-and-sources', '#methodology', '#counts-and-weights', '#robustness', '#limitations', '#reproduce'].includes(hash)) return 'behind';
   return 'story';
 }
 
 function App() {
   const [data, setData] = useState<MobilityData | null>(null);
-  const [hour, setHour] = useState(17);
-  const [day, setDay] = useState<Day>('Weekday');
   const [error, setError] = useState(false);
   const [hash, setHash] = useState(location.hash);
   const experience = experienceFor(hash);
@@ -462,12 +113,22 @@ function App() {
     if (!data || hash === '#main') return;
     const id = hash.slice(1);
     const frame = requestAnimationFrame(() => {
-      const fallback = id === 'two-new-yorks' ? 'spatial-comparisons' : id === 'zone-distribution' ? 'zone-timing' : '';
-      const target = document.getElementById(id) ?? document.getElementById(fallback);
-      if (!target || id === 'story') {
-        if (!id || id === 'top' || id === 'story') window.scrollTo({ top: 0, behavior: 'instant' });
+      if (['', 'top', 'story', 'explore', 'behind'].includes(id)) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
+      const fallback = {
+        'departure-profiles': 'employment-timing', work: 'employment-timing',
+        'nyc-in-motion': 'explore', 'od-matrix': 'explore', 'flow-inspector': 'explore', geography: 'explore',
+        'two-new-yorks': 'explore', 'zone-distribution': 'explore', 'spatial-comparisons': 'explore', 'zone-timing': 'explore',
+        'daily-pulse': 'story-weekend', 'mobility-clock': 'story-intro',
+      }[id] ?? '';
+      if (fallback === 'explore') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+      const target = document.getElementById(id) ?? document.getElementById(fallback);
+      if (!target) return;
       if (target instanceof HTMLDetailsElement) target.open = true;
       for (let parent = target.closest('details'); parent; parent = parent.parentElement?.closest('details') ?? null) {
         parent.open = true;
@@ -487,14 +148,12 @@ function App() {
       .catch(error => { if (error.name !== 'AbortError') setError(true); });
     return () => controller.abort();
   }, []);
-  const off = data ? hours.filter(value => !data.windows.standard.am.includes(value) && !data.windows.standard.pm.includes(value)) : [];
-  const allMask = data ? (1 << data.modes.length) - 1 : 0;
   return <>
     <a href="#main" className="skip-link" onClick={event => {
       event.preventDefault();
       document.getElementById('main')?.focus();
     }}>Skip to content</a>
-    <header className="site-header">
+    <header className={experience === 'story' ? 'site-header story-header' : 'site-header'}>
       <div className="wrap masthead">
         <a className="brand" href="#story"><span className="brand-mark" aria-hidden="true" />Beyond the 9-to-5</a>
         <nav className="experience-nav" aria-label="Site sections">
@@ -510,29 +169,21 @@ function App() {
         : experience === 'explore' ? <div id="explore" className="experience">
           <header className="experience-intro wrap">
             <h1>Explore</h1>
-            <p>See where departures happen, then compare the hours and schedules that interest you.</p>
             <nav className="experience-tools" aria-label="Explore tools">
-              <a href="#nyc-in-motion">Flow map</a><a href="#spatial-comparisons">Paired maps</a>
-              <a href="#zone-timing">Zone timing</a><a href="#departure-profiles">Departure profiles</a>
-              <a href="#work">Employment comparisons</a>
+              <a href="#employment-timing">Hourly Departure Heatmap</a>
+              <a href="#moving">Transportation Mode Composition</a>
             </nav>
           </header>
-          <Geography data={data} day={day} setDay={setDay} hour={hour} setHour={setHour} />
-          <Explorer data={data} off={off} allMask={allMask} />
-          <EmploymentStory data={data} off={off} allMask={allMask} />
+          <ModeLab data={data} />
         </div> : <div id="behind" className="experience">
           <header className="experience-intro wrap">
             <h1>Behind the Data</h1>
-            <nav className="experience-tools" aria-label="Methods and figures">
-              <a href="#methodology">Methods and sources</a><a href="#daily-pulse">Weekday and weekend</a>
-              <a href="#moving">Mode timing and mix</a><a href="#employment-timing">Employment timing</a><a href="#mobility-clock">Radial clock</a>
+            <nav className="experience-tools" aria-label="Method sections">
+              <a href="#data-and-sources">Data &amp; Sources</a><a href="#methodology">Methodology</a>
+              <a href="#robustness">Robustness &amp; Limitations</a>
             </nav>
           </header>
           <Method data={data} />
-          <SupportingClock data={data} off={off} day={day} setDay={setDay} hour={hour} setHour={setHour} />
-          <DailyPulse data={data} off={off} hour={hour} setHour={setHour} />
-          <CityAtHour data={data} />
-          <EmploymentTiming data={data} allMask={allMask} />
         </div>}
     </main>
     <footer className="site-footer"><div className="wrap">
@@ -542,4 +193,7 @@ function App() {
   </>;
 }
 
+for (const [name, value] of Object.entries(palette)) {
+  document.documentElement.style.setProperty('--theme-' + name, value);
+}
 createRoot(document.getElementById('root')!).render(<App />);
