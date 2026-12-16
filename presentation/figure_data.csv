@@ -1,0 +1,284 @@
+slide,measure,day_type,mode,employment,hour_et,weighted_share_pct,group_respondents
+2,hourly,Weekday,All,All,0,0.459593738,3163
+2,hourly,Weekday,All,All,1,0.171275234,3163
+2,hourly,Weekday,All,All,2,0.096556362,3163
+2,hourly,Weekday,All,All,3,0.220824106,3163
+2,hourly,Weekday,All,All,4,0.311771580,3163
+2,hourly,Weekday,All,All,5,1.082960864,3163
+2,hourly,Weekday,All,All,6,2.542010571,3163
+2,hourly,Weekday,All,All,7,6.474563708,3163
+2,hourly,Weekday,All,All,8,7.664635860,3163
+2,hourly,Weekday,All,All,9,5.842992751,3163
+2,hourly,Weekday,All,All,10,5.174976643,3163
+2,hourly,Weekday,All,All,11,5.819260105,3163
+2,hourly,Weekday,All,All,12,6.493625299,3163
+2,hourly,Weekday,All,All,13,6.197229697,3163
+2,hourly,Weekday,All,All,14,6.832254049,3163
+2,hourly,Weekday,All,All,15,7.146666763,3163
+2,hourly,Weekday,All,All,16,7.749600626,3163
+2,hourly,Weekday,All,All,17,8.661134684,3163
+2,hourly,Weekday,All,All,18,6.920144083,3163
+2,hourly,Weekday,All,All,19,5.040006809,3163
+2,hourly,Weekday,All,All,20,3.652321572,3163
+2,hourly,Weekday,All,All,21,2.802456847,3163
+2,hourly,Weekday,All,All,22,1.726543052,3163
+2,hourly,Weekday,All,All,23,0.916595000,3163
+2,off_peak,Weekday,All,All,,56.686928288,3163
+2,hourly,Weekend,All,All,0,0.957676586,2691
+2,hourly,Weekend,All,All,1,0.534366446,2691
+2,hourly,Weekend,All,All,2,0.262314822,2691
+2,hourly,Weekend,All,All,3,0.493774605,2691
+2,hourly,Weekend,All,All,4,0.284506875,2691
+2,hourly,Weekend,All,All,5,0.667117235,2691
+2,hourly,Weekend,All,All,6,1.084437725,2691
+2,hourly,Weekend,All,All,7,2.173729747,2691
+2,hourly,Weekend,All,All,8,3.606099058,2691
+2,hourly,Weekend,All,All,9,5.146567064,2691
+2,hourly,Weekend,All,All,10,6.464220410,2691
+2,hourly,Weekend,All,All,11,8.212052005,2691
+2,hourly,Weekend,All,All,12,8.181835859,2691
+2,hourly,Weekend,All,All,13,7.931398564,2691
+2,hourly,Weekend,All,All,14,8.143371602,2691
+2,hourly,Weekend,All,All,15,8.607744168,2691
+2,hourly,Weekend,All,All,16,7.672963771,2691
+2,hourly,Weekend,All,All,17,7.153607132,2691
+2,hourly,Weekend,All,All,18,6.143458169,2691
+2,hourly,Weekend,All,All,19,5.095138343,2691
+2,hourly,Weekend,All,All,20,4.295756994,2691
+2,hourly,Weekend,All,All,21,3.221813601,2691
+2,hourly,Weekend,All,All,22,2.252209290,2691
+2,hourly,Weekend,All,All,23,1.413839928,2691
+2,off_peak,Weekend,All,All,,68.103575059,2691
+3,hourly,All,Public transit,All,0,0.539843379,2137
+3,hourly,All,Public transit,All,1,0.233795460,2137
+3,hourly,All,Public transit,All,2,0.086615100,2137
+3,hourly,All,Public transit,All,3,0.159021736,2137
+3,hourly,All,Public transit,All,4,0.283939065,2137
+3,hourly,All,Public transit,All,5,1.137982027,2137
+3,hourly,All,Public transit,All,6,2.912049002,2137
+3,hourly,All,Public transit,All,7,7.030955405,2137
+3,hourly,All,Public transit,All,8,7.645924707,2137
+3,hourly,All,Public transit,All,9,6.310480731,2137
+3,hourly,All,Public transit,All,10,5.314833713,2137
+3,hourly,All,Public transit,All,11,5.327601980,2137
+3,hourly,All,Public transit,All,12,6.124271859,2137
+3,hourly,All,Public transit,All,13,4.901461362,2137
+3,hourly,All,Public transit,All,14,6.017328319,2137
+3,hourly,All,Public transit,All,15,7.604069500,2137
+3,hourly,All,Public transit,All,16,8.214821290,2137
+3,hourly,All,Public transit,All,17,9.607990535,2137
+3,hourly,All,Public transit,All,18,7.051684848,2137
+3,hourly,All,Public transit,All,19,4.328397009,2137
+3,hourly,All,Public transit,All,20,3.281396802,2137
+3,hourly,All,Public transit,All,21,2.793988250,2137
+3,hourly,All,Public transit,All,22,1.923828097,2137
+3,hourly,All,Public transit,All,23,1.167719824,2137
+3,hourly,All,Private vehicle,All,0,0.568433976,1850
+3,hourly,All,Private vehicle,All,1,0.269603005,1850
+3,hourly,All,Private vehicle,All,2,0.101484292,1850
+3,hourly,All,Private vehicle,All,3,0.315709025,1850
+3,hourly,All,Private vehicle,All,4,0.336742930,1850
+3,hourly,All,Private vehicle,All,5,1.103326203,1850
+3,hourly,All,Private vehicle,All,6,1.888601771,1850
+3,hourly,All,Private vehicle,All,7,5.031724124,1850
+3,hourly,All,Private vehicle,All,8,5.479250158,1850
+3,hourly,All,Private vehicle,All,9,5.758738336,1850
+3,hourly,All,Private vehicle,All,10,6.626285369,1850
+3,hourly,All,Private vehicle,All,11,7.488860698,1850
+3,hourly,All,Private vehicle,All,12,7.358456070,1850
+3,hourly,All,Private vehicle,All,13,7.167594505,1850
+3,hourly,All,Private vehicle,All,14,7.966859965,1850
+3,hourly,All,Private vehicle,All,15,7.898738695,1850
+3,hourly,All,Private vehicle,All,16,7.371873448,1850
+3,hourly,All,Private vehicle,All,17,7.111682001,1850
+3,hourly,All,Private vehicle,All,18,5.520498234,1850
+3,hourly,All,Private vehicle,All,19,4.796375433,1850
+3,hourly,All,Private vehicle,All,20,4.017503852,1850
+3,hourly,All,Private vehicle,All,21,2.865192506,1850
+3,hourly,All,Private vehicle,All,22,1.876253915,1850
+3,hourly,All,Private vehicle,All,23,1.080211492,1850
+4,hourly,Weekday,All,Full-time,0,0.400880919,1839
+4,hourly,Weekday,All,Full-time,1,0.206444156,1839
+4,hourly,Weekday,All,Full-time,2,0.117568280,1839
+4,hourly,Weekday,All,Full-time,3,0.162026605,1839
+4,hourly,Weekday,All,Full-time,4,0.343916294,1839
+4,hourly,Weekday,All,Full-time,5,1.539209321,1839
+4,hourly,Weekday,All,Full-time,6,3.781496409,1839
+4,hourly,Weekday,All,Full-time,7,8.208168501,1839
+4,hourly,Weekday,All,Full-time,8,8.811109658,1839
+4,hourly,Weekday,All,Full-time,9,5.389954195,1839
+4,hourly,Weekday,All,Full-time,10,4.050862163,1839
+4,hourly,Weekday,All,Full-time,11,4.452538782,1839
+4,hourly,Weekday,All,Full-time,12,5.253089745,1839
+4,hourly,Weekday,All,Full-time,13,4.540557825,1839
+4,hourly,Weekday,All,Full-time,14,5.155571843,1839
+4,hourly,Weekday,All,Full-time,15,6.051397123,1839
+4,hourly,Weekday,All,Full-time,16,7.779109802,1839
+4,hourly,Weekday,All,Full-time,17,10.377378388,1839
+4,hourly,Weekday,All,Full-time,18,7.988093625,1839
+4,hourly,Weekday,All,Full-time,19,5.718094883,1839
+4,hourly,Weekday,All,Full-time,20,4.019586214,1839
+4,hourly,Weekday,All,Full-time,21,2.827146105,1839
+4,hourly,Weekday,All,Full-time,22,1.793013036,1839
+4,hourly,Weekday,All,Full-time,23,1.032786126,1839
+4,off_peak,Weekday,All,Full-time,,51.446185831,1839
+4,hourly,Weekday,All,Part-time,0,0.541778524,271
+4,hourly,Weekday,All,Part-time,1,0.132018749,271
+4,hourly,Weekday,All,Part-time,2,0.035828611,271
+4,hourly,Weekday,All,Part-time,3,0.067269505,271
+4,hourly,Weekday,All,Part-time,4,0.330077509,271
+4,hourly,Weekday,All,Part-time,5,0.759626336,271
+4,hourly,Weekday,All,Part-time,6,2.031444695,271
+4,hourly,Weekday,All,Part-time,7,5.124672842,271
+4,hourly,Weekday,All,Part-time,8,7.089996792,271
+4,hourly,Weekday,All,Part-time,9,6.339345725,271
+4,hourly,Weekday,All,Part-time,10,6.246506114,271
+4,hourly,Weekday,All,Part-time,11,7.259725452,271
+4,hourly,Weekday,All,Part-time,12,6.560220020,271
+4,hourly,Weekday,All,Part-time,13,6.320496038,271
+4,hourly,Weekday,All,Part-time,14,7.375441528,271
+4,hourly,Weekday,All,Part-time,15,8.496594037,271
+4,hourly,Weekday,All,Part-time,16,8.060599490,271
+4,hourly,Weekday,All,Part-time,17,7.545596221,271
+4,hourly,Weekday,All,Part-time,18,6.358568736,271
+4,hourly,Weekday,All,Part-time,19,4.065597071,271
+4,hourly,Weekday,All,Part-time,20,3.615504998,271
+4,hourly,Weekday,All,Part-time,21,3.200203254,271
+4,hourly,Weekday,All,Part-time,22,1.562611110,271
+4,hourly,Weekday,All,Part-time,23,0.880276646,271
+4,off_peak,Weekday,All,Part-time,,59.481220195,271
+4,hourly,Weekday,All,Self-employed,0,1.569288841,225
+4,hourly,Weekday,All,Self-employed,1,0.331364101,225
+4,hourly,Weekday,All,Self-employed,2,0.126689487,225
+4,hourly,Weekday,All,Self-employed,3,0.618042603,225
+4,hourly,Weekday,All,Self-employed,4,0.430392427,225
+4,hourly,Weekday,All,Self-employed,5,1.206268938,225
+4,hourly,Weekday,All,Self-employed,6,0.737906213,225
+4,hourly,Weekday,All,Self-employed,7,2.700575618,225
+4,hourly,Weekday,All,Self-employed,8,8.338470063,225
+4,hourly,Weekday,All,Self-employed,9,6.413537784,225
+4,hourly,Weekday,All,Self-employed,10,4.781256609,225
+4,hourly,Weekday,All,Self-employed,11,5.223445668,225
+4,hourly,Weekday,All,Self-employed,12,6.147381896,225
+4,hourly,Weekday,All,Self-employed,13,7.699558926,225
+4,hourly,Weekday,All,Self-employed,14,6.487905415,225
+4,hourly,Weekday,All,Self-employed,15,5.461809447,225
+4,hourly,Weekday,All,Self-employed,16,7.148691697,225
+4,hourly,Weekday,All,Self-employed,17,9.750598168,225
+4,hourly,Weekday,All,Self-employed,18,6.959868884,225
+4,hourly,Weekday,All,Self-employed,19,4.186125053,225
+4,hourly,Weekday,All,Self-employed,20,4.233961456,225
+4,hourly,Weekday,All,Self-employed,21,4.207001685,225
+4,hourly,Weekday,All,Self-employed,22,2.897897506,225
+4,hourly,Weekday,All,Self-employed,23,2.341961516,225
+4,off_peak,Weekday,All,Self-employed,,58.688257786,225
+4,hourly,Weekday,All,"Not employed, not seeking",0,0.184619688,544
+4,hourly,Weekday,All,"Not employed, not seeking",1,0.058813744,544
+4,hourly,Weekday,All,"Not employed, not seeking",2,0.014599803,544
+4,hourly,Weekday,All,"Not employed, not seeking",3,0.372246843,544
+4,hourly,Weekday,All,"Not employed, not seeking",4,0.075157627,544
+4,hourly,Weekday,All,"Not employed, not seeking",5,0.467883679,544
+4,hourly,Weekday,All,"Not employed, not seeking",6,0.932631496,544
+4,hourly,Weekday,All,"Not employed, not seeking",7,4.501330433,544
+4,hourly,Weekday,All,"Not employed, not seeking",8,5.229857564,544
+4,hourly,Weekday,All,"Not employed, not seeking",9,5.683487155,544
+4,hourly,Weekday,All,"Not employed, not seeking",10,7.519010488,544
+4,hourly,Weekday,All,"Not employed, not seeking",11,8.366431060,544
+4,hourly,Weekday,All,"Not employed, not seeking",12,8.859027549,544
+4,hourly,Weekday,All,"Not employed, not seeking",13,9.199297469,544
+4,hourly,Weekday,All,"Not employed, not seeking",14,9.769673649,544
+4,hourly,Weekday,All,"Not employed, not seeking",15,9.124408925,544
+4,hourly,Weekday,All,"Not employed, not seeking",16,8.283468174,544
+4,hourly,Weekday,All,"Not employed, not seeking",17,5.931716172,544
+4,hourly,Weekday,All,"Not employed, not seeking",18,4.925517421,544
+4,hourly,Weekday,All,"Not employed, not seeking",19,4.422685001,544
+4,hourly,Weekday,All,"Not employed, not seeking",20,2.422917350,544
+4,hourly,Weekday,All,"Not employed, not seeking",21,2.019572950,544
+4,hourly,Weekday,All,"Not employed, not seeking",22,1.354997798,544
+4,hourly,Weekday,All,"Not employed, not seeking",23,0.280647960,544
+4,off_peak,Weekday,All,"Not employed, not seeking",,65.444623080,544
+4,hourly,Weekday,All,"Unemployed, seeking",0,0.803684562,219
+4,hourly,Weekday,All,"Unemployed, seeking",1,0.223581883,219
+4,hourly,Weekday,All,"Unemployed, seeking",2,0.209734423,219
+4,hourly,Weekday,All,"Unemployed, seeking",3,0.265683734,219
+4,hourly,Weekday,All,"Unemployed, seeking",4,0.566005395,219
+4,hourly,Weekday,All,"Unemployed, seeking",5,0.259667252,219
+4,hourly,Weekday,All,"Unemployed, seeking",6,1.054431718,219
+4,hourly,Weekday,All,"Unemployed, seeking",7,4.892342967,219
+4,hourly,Weekday,All,"Unemployed, seeking",8,7.588670960,219
+4,hourly,Weekday,All,"Unemployed, seeking",9,7.857963716,219
+4,hourly,Weekday,All,"Unemployed, seeking",10,4.594295185,219
+4,hourly,Weekday,All,"Unemployed, seeking",11,6.310959197,219
+4,hourly,Weekday,All,"Unemployed, seeking",12,8.078640874,219
+4,hourly,Weekday,All,"Unemployed, seeking",13,7.705080216,219
+4,hourly,Weekday,All,"Unemployed, seeking",14,8.722015687,219
+4,hourly,Weekday,All,"Unemployed, seeking",15,7.610076300,219
+4,hourly,Weekday,All,"Unemployed, seeking",16,6.175236127,219
+4,hourly,Weekday,All,"Unemployed, seeking",17,6.119529210,219
+4,hourly,Weekday,All,"Unemployed, seeking",18,5.627274191,219
+4,hourly,Weekday,All,"Unemployed, seeking",19,4.851294196,219
+4,hourly,Weekday,All,"Unemployed, seeking",20,4.588454967,219
+4,hourly,Weekday,All,"Unemployed, seeking",21,3.101781882,219
+4,hourly,Weekday,All,"Unemployed, seeking",22,1.882107576,219
+4,hourly,Weekday,All,"Unemployed, seeking",23,0.911487781,219
+4,off_peak,Weekday,All,"Unemployed, seeking",,61.738982829,219
+4,hourly,Weekday,All,"Employed, currently on leave",0,0.291130526,44
+4,hourly,Weekday,All,"Employed, currently on leave",1,0.099782583,44
+4,hourly,Weekday,All,"Employed, currently on leave",2,0.265280794,44
+4,hourly,Weekday,All,"Employed, currently on leave",3,0.023087340,44
+4,hourly,Weekday,All,"Employed, currently on leave",4,0.499778467,44
+4,hourly,Weekday,All,"Employed, currently on leave",5,0.004165334,44
+4,hourly,Weekday,All,"Employed, currently on leave",6,0.018662457,44
+4,hourly,Weekday,All,"Employed, currently on leave",7,3.322267376,44
+4,hourly,Weekday,All,"Employed, currently on leave",8,7.277154834,44
+4,hourly,Weekday,All,"Employed, currently on leave",9,5.056069136,44
+4,hourly,Weekday,All,"Employed, currently on leave",10,5.241004970,44
+4,hourly,Weekday,All,"Employed, currently on leave",11,4.367263658,44
+4,hourly,Weekday,All,"Employed, currently on leave",12,6.656537503,44
+4,hourly,Weekday,All,"Employed, currently on leave",13,7.859650298,44
+4,hourly,Weekday,All,"Employed, currently on leave",14,9.234838568,44
+4,hourly,Weekday,All,"Employed, currently on leave",15,10.095224930,44
+4,hourly,Weekday,All,"Employed, currently on leave",16,7.786662650,44
+4,hourly,Weekday,All,"Employed, currently on leave",17,7.732131297,44
+4,hourly,Weekday,All,"Employed, currently on leave",18,10.775131790,44
+4,hourly,Weekday,All,"Employed, currently on leave",19,3.796887089,44
+4,hourly,Weekday,All,"Employed, currently on leave",20,2.148568765,44
+4,hourly,Weekday,All,"Employed, currently on leave",21,3.935287017,44
+4,hourly,Weekday,All,"Employed, currently on leave",22,1.562331622,44
+4,hourly,Weekday,All,"Employed, currently on leave",23,1.951100994,44
+4,off_peak,Weekday,All,"Employed, currently on leave",,58.050582915,44
+4,hourly,Weekday,All,Unpaid volunteer or intern,0,0.000000000,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,1,0.000000000,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,2,0.000000000,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,3,0.261690799,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,4,0.000000000,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,5,2.809217879,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,6,3.007247315,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,7,10.687903373,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,8,2.257320033,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,9,6.447287400,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,10,10.038585417,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,11,7.422399381,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,12,9.407490669,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,13,6.825783645,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,14,8.343879201,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,15,5.475041075,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,16,8.649072047,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,17,8.773915758,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,18,4.520706654,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,19,1.907482350,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,20,0.574834138,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,21,1.186053552,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,22,1.320462098,21
+4,hourly,Weekday,All,Unpaid volunteer or intern,23,0.083627216,21
+4,off_peak,Weekday,All,Unpaid volunteer or intern,,58.663794735,21
+5,off_peak,Weekday,All,Full-time,,51.446185831,1839
+5,off_peak,Weekday,All,"Not employed, not seeking",,65.444623080,544
+5,off_peak,Weekend,All,Full-time,,68.497818869,1608
+5,off_peak,Weekend,All,"Not employed, not seeking",,66.925595455,438
+6,off_peak,Weekday,Public transit,Full-time,,46.085342654,1246
+6,off_peak,Weekday,Public transit,"Not employed, not seeking",,64.502330801,231
+6,off_peak,Weekday,Walking,Full-time,,52.167152037,1589
+6,off_peak,Weekday,Walking,"Not employed, not seeking",,65.800660787,404
+6,off_peak,Weekday,Private vehicle,Full-time,,58.120415496,897
+6,off_peak,Weekday,Private vehicle,"Not employed, not seeking",,65.710619193,281
