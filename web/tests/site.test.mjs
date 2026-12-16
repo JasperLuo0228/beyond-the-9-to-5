@@ -154,6 +154,17 @@ test('production preview has two compact Explore charts and interactive survey m
   assert.equal(await composition.getByRole('button').count(), 24);
   await check(explore.locator('.mode-composition-values').getByText('Public transit', {exact:true}).locator('..'), /37\.2%/);
 
+  const noon = composition.getByRole('button', {name:'12:00 Eastern Time'});
+  const heatNoon = heat.getByRole('button', {name:/^Full-time, 12:00/});
+  await noon.hover();
+  assert.equal(await heatNoon.getAttribute('data-current'), 'true');
+  await explore.locator('h1').hover();
+  assert.equal(await heatNoon.getAttribute('data-current'), 'false');
+  await heatNoon.click();
+  await explore.locator('h1').hover();
+  assert.equal(await noon.getAttribute('aria-pressed'), 'true');
+  await check(explore.locator('.mode-composition-values h3'), /12:00/);
+
   await explore.getByLabel('Day type').selectOption('Weekend');
   await explore.getByLabel('Analysis unit').selectOption('linked');
   await explore.getByLabel('Heatmap mode').selectOption('4');
@@ -202,6 +213,13 @@ test('production preview has two compact Explore charts and interactive survey m
     await mobile.getByRole('heading', {name:title, exact:true}).waitFor();
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await mobile.screenshot({path:path.join(output, screenshot)});
+    if (route === 'explore') {
+      await mobile.getByRole('button', {name:'23:00 Eastern Time'}).tap();
+      await mobile.waitForFunction(() => {
+        const selected = document.querySelector('.heatmap [aria-pressed="true"]');
+        return selected?.getAttribute('aria-label').includes('23:00') && selected.getBoundingClientRect().right <= innerWidth;
+      });
+    }
   }
   await mobile.close();
 });

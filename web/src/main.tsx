@@ -187,13 +187,6 @@ function App() {
         : !data ? <p className="wrap load-message" role="status">Loading the survey aggregates…</p>
         : experience === 'story' ? <Story data={data} />
         : experience === 'explore' ? <div id="explore" className="experience">
-          <header className="experience-intro wrap">
-            <h1>Explore</h1>
-            <nav className="experience-tools" aria-label="Explore tools">
-              <a href="#employment-timing">Hourly Departure Heatmap</a>
-              <a href="#moving">Transportation Mode Composition</a>
-            </nav>
-          </header>
           <ModeLab data={data} />
         </div> : <div id="behind" className="experience">
           <Method data={data} />
