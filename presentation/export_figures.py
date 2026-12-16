@@ -11,7 +11,11 @@ from pathlib import Path
 import fitz  # PyMuPDF
 
 HERE = Path(__file__).resolve().parent
-DECK = HERE.parent
+# The course upload keeps the figures beside the slides. Also support a figures subfolder.
+DECK = next((d for d in (HERE, HERE.parent)
+             if (d / "presentation.html").is_file() and (d / "presentation.pdf").is_file()), None)
+if DECK is None:
+    raise FileNotFoundError("Place presentation.html and presentation.pdf together next to this script or one directory above it.")
 DEFAULT_TABLE = DECK.parent / "outputs" / "tables" / "final_results.csv"
 GROUPS = (
     "Full-time", "Part-time", "Self-employed", "Not employed, not seeking",

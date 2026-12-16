@@ -1,6 +1,6 @@
 # Beyond the 9-to-5
 
-[Presentation PDF](../presentation.pdf) · [HTML slides](../presentation.html) · [Interactive website](https://jasperluo0228.github.io/beyond-the-9-to-5/) · [Chart data](figure_data.csv)
+[Supporting work](supporting_work.md) · [Presentation PDF](presentation.pdf) · [HTML slides](presentation.html) · [Interactive website](https://jasperluo0228.github.io/beyond-the-9-to-5/) · [Chart data](figure_data.csv)
 
 The six figures below follow the slide order. Download the HTML file and open it in a browser to use the interactive heatmap. Slide 7 contains the AI use statement.
 
@@ -44,13 +44,13 @@ Each bar shows the off-peak share for adults neither employed nor seeking work m
 
 ## Sources and reproduction
 
-The [analysis notebook](../../notebooks/03_final_analysis.ipynb) produces the [summary table](../../outputs/tables/final_results.csv). The [chart data](figure_data.csv) include the hourly and off-peak shares used on slides 2–6. A blank hour means the row gives the entire off-peak share. Respondent counts apply to the group used as the denominator. They can overlap across day types.
+The [analysis notebook](../notebooks/03_final_analysis.ipynb) produces the [summary table](../outputs/tables/final_results.csv). The [chart data](figure_data.csv) include the hourly and off-peak shares used on slides 2–6. A blank hour means the row gives the entire off-peak share. Respondent counts apply to the group used as the denominator. They can overlap across day types.
 
 Run the following from the repository root with Python 3.9 or later.
 
 ```sh
 python3 -m pip install PyMuPDF
-python3 presentation/figures/export_figures.py
+python3 presentation/export_figures.py
 ```
 
 The [export script](export_figures.py) reads the seven-slide PDF to reproduce all six PNG panels, including the website view on the cover. It extracts the figures' numeric series from the summary table, checks the hourly totals and verifies all 168 heatmap cells against the HTML. The script leaves both slide files unchanged.
