@@ -42,7 +42,7 @@ For static deployment, serve the **contents** of `web/dist/`, with `index.html` 
 ## Reproduce the analysis
 
 1. Install the [Python dependencies](../requirements.txt) with `python -m pip install -r requirements.txt`. Use that Python environment as the notebook kernel.
-2. Restore the pinned source files in the local, ignored `data/raw/` directory. Check names and hashes against the [input manifest](../outputs/tables/journey_weight_validation/snapshot_manifest.csv). The [audit source list](data_audit.md#reproduction-and-validation), [Household and Day queries](journey_weight_validation.md#7-original-notebook-and-reproducible-snapshots), and [geographic joins and inputs](journey_weight_validation.md#phase-41-geographic-visualization) document how to retrieve the source data. If a live API response differs from the pinned bytes, obtain the matching snapshot from the project team.
+2. Run `python scripts/download_data.py`. It downloads missing inputs into the Git-ignored `data/raw/` folder and checks existing files in place. It verifies fields, record counts and SHA-256 for the six [survey CSVs](../outputs/tables/journey_weight_validation/snapshot_manifest.csv), the pinned GeoJSON hash and the two boundary metadata IDs. On a mismatch, obtain the study snapshot from the team. After an interrupted download, rerun the command to resume at the first missing file.
 3. Run the [preprocessing notebook](../notebooks/02_preprocessing.ipynb), then the [analysis notebook](../notebooks/03_final_analysis.ipynb), from top to bottom. The first produces local Parquet files. The second generates the validated tables and figures, including [final_results.csv](../outputs/tables/final_results.csv).
 4. Run the web exporters in order from the repository root:
 
@@ -58,7 +58,7 @@ Keep raw and processed respondent-level files in the research workspace. The pub
 
 ### Optional audit and notebook contribution
 
-To reproduce the earlier audits, run [01_data_audit.ipynb](../notebooks/01_data_audit.ipynb) and [01b_journey_weight_validation.ipynb](../notebooks/01b_journey_weight_validation.ipynb) before preprocessing. The inherited-work replay requires the archived Colab notebook under `data/raw/`. The audit notebooks regenerate local diagnostics referenced by the methodology documents.
+To reproduce the earlier audits, run [01_data_audit.ipynb](../notebooks/01_data_audit.ipynb) and [01b_journey_weight_validation.ipynb](../notebooks/01b_journey_weight_validation.ipynb) before preprocessing. These optional audits also require the [audit-only files](data_audit.md#reproduction-and-validation), including metadata snapshots, attachments and the team’s archived Colab notebook. The downloader covers the main analysis and geography only. The audit notebooks regenerate local diagnostics referenced by the methodology documents.
 
 Notebook source is versioned with saved outputs removed. Contributors can enable the repository-local clean filter:
 

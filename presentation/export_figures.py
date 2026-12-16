@@ -8,9 +8,10 @@ import csv
 import re
 from pathlib import Path
 
-import fitz  # PyMuPDF
+import pymupdf
 
 HERE = Path(__file__).resolve().parent
+OUTPUT = HERE / "rebuilt"
 # The course upload keeps the figures beside the slides. Also support a figures subfolder.
 DECK = next((d for d in (HERE, HERE.parent)
              if (d / "presentation.html").is_file() and (d / "presentation.pdf").is_file()), None)
@@ -36,14 +37,12 @@ CLIPS = (
 
 
 def export_panels():
-    with fitz.open(DECK / "presentation.pdf") as pdf:
+    with pymupdf.open(DECK / "presentation.pdf") as pdf:
         if len(pdf) != 7 or "Employment status" not in pdf[3].get_text():
             raise ValueError("Expected the seven-slide deck with a heatmap on slide 4.")
         for page, clip, name in zip(pdf, CLIPS, NAMES):
-            destination = HERE / "rebuilt" if page.number == 0 else HERE
-            destination.mkdir(exist_ok=True)
-            page.get_pixmap(matrix=fitz.Matrix(2.5, 2.5), clip=fitz.Rect(clip),
-                            alpha=False).save(destination / name)
+            page.get_pixmap(matrix=pymupdf.Matrix(2.5, 2.5), clip=pymupdf.Rect(clip),
+                            alpha=False).save(OUTPUT / name)
 
 
 def read_table(path):
@@ -104,7 +103,7 @@ def export_values(path):
     for mode in MODES:
         for group in (GROUPS[0], GROUPS[3]):
             add(6, "Weekday", mode, group)
-    with (HERE / "figure_data.csv").open("w", encoding="utf-8", newline="") as dst:
+    with (OUTPUT / "figure_data.csv").open("w", encoding="utf-8", newline="") as dst:
         writer = csv.writer(dst, lineterminator="\n")
         writer.writerow(["slide", "measure", "day_type", "mode", "employment",
                          "hour_et", "weighted_share_pct", "group_respondents"])
@@ -117,6 +116,7 @@ if __name__ == "__main__":
     parser.add_argument("--table", type=Path, default=DEFAULT_TABLE,
                         help="Path to the project's final_results.csv")
     args = parser.parse_args()
+    OUTPUT.mkdir(exist_ok=True)
     export_values(args.table)
     export_panels()
-    print(f"Wrote {len(NAMES)} PNGs including the cover in rebuilt/")
+    print(f"Wrote {len(NAMES)} PNGs to {OUTPUT}")

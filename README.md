@@ -31,7 +31,7 @@ The following results use official citywide Trip weights applied to published re
 
 - **More travel falls outside rush hours on weekends.** The off-peak share is 68.1% on weekends and 56.7% on weekdays, a difference of 11.4 percentage points.
 - **Transportation modes peak at different hours.** The weighted departure profile peaks at 17:00 for public transit and 14:00 for private vehicles across surveyed days.
-- **The employment gap changes on weekends.** On weekdays, the off-peak share is 14.0 percentage points higher for people who are out of work and not seeking work than for full-time workers. The gap reverses on weekends.
+- **The employment gap narrows on weekends.** Full-time workers’ off-peak share was 14.0 percentage points lower than that of adults neither employed nor seeking work on weekdays and 1.6 points higher on weekends. We did not test statistical significance.
 
 [Detailed findings and sensitivity checks](docs/findings.md) · [Consolidated results table](outputs/tables/final_results.csv)
 
@@ -87,14 +87,15 @@ pnpm --dir web test
 pnpm --dir web run preview
 ```
 
-The build is in `web/dist/`. The tests start their own local servers. See the [development guide](docs/development.md) for browser setup, screenshots, and static hosting.
+The build is in `web/dist/`. The tests start their own local servers. See the [development guide](docs/development.md) for browser setup, hosting, snapshot verification and optional audits.
 
 ## Reproduce the analysis
 
-Restore the files in the [pinned input manifest](outputs/tables/journey_weight_validation/snapshot_manifest.csv) under `data/raw/`. Install the Python requirements, then run the [preprocessing notebook](notebooks/02_preprocessing.ipynb) and [analysis notebook](notebooks/03_final_analysis.ipynb) in that order.
+Download and verify the study inputs, then run [preprocessing](notebooks/02_preprocessing.ipynb) and [analysis](notebooks/03_final_analysis.ipynb) in order. The [downloader](scripts/download_data.py) preserves existing files and stops if the survey data differ from the [study snapshot](outputs/tables/journey_weight_validation/snapshot_manifest.csv).
 
 ```sh
 python -m pip install -r requirements.txt
+python scripts/download_data.py
 ```
 
 After the notebooks finish, rebuild the web aggregates from the repository root:
@@ -105,15 +106,15 @@ pnpm --dir web run export-geography
 python web/scripts/export_modes.py
 ```
 
-The [development guide](docs/development.md) covers snapshot verification and optional audit runs.
-
 ## Credits and Gallery submission
 
 **Ruiming Luo, Yuhan Chi, and Yihan Wang** · Columbia University STAT5702, Exploratory Data Analysis and Visualization.
 
 Basemap credits · [OpenFreeMap](https://openfreemap.org/) · [© OpenMapTiles](https://openmaptiles.org/) · [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). See the [design references](docs/design_references.md) for visualization influences.
 
-Prepared for consideration by the NYC Open Data Project Gallery. [Gallery](https://www.nyc.gov/opendata/get-started/gallery) · [Submission instructions](https://www.nyc.gov/opendata/get-started/gallery/submit-a-project) · [Assessment rubric](https://www.nyc.gov/opendata/news/all-news/Submission-process-for-the-Open-Data-Project-Gallery)
+We used AI for brainstorming, coding, design and calculation checks. Our team chose the comparisons, reviewed the figures and interpreted the results. [How we built this](https://jasperluo0228.github.io/beyond-the-9-to-5/#how-we-built-this) · [AI use statement](https://jasperluo0228.github.io/beyond-the-9-to-5/#ai-use)
+
+Prepared for consideration by the NYC Open Data Project Gallery. [Project description](docs/gallery_submission.md) · [Submission instructions](https://www.nyc.gov/opendata/get-started/gallery/submit-a-project) · [Assessment rubric](https://www.nyc.gov/opendata/news/all-news/Submission-process-for-the-Open-Data-Project-Gallery)
 
 ## License
 

@@ -3,7 +3,7 @@
 **Beyond the 9-to-5** · STAT GR5702  
 Jasper Luo, Yuhan Chi, and Yihan Wang
 
-[Project repository](https://github.com/JasperLuo0228/beyond-the-9-to-5) · [Public project website](https://jasperluo0228.github.io/beyond-the-9-to-5/) · [Slides and six figures](https://github.com/JasperLuo0228/beyond-the-9-to-5/tree/main/presentation)
+[Project repository](https://github.com/JasperLuo0228/beyond-the-9-to-5) · [Public project website](https://jasperluo0228.github.io/beyond-the-9-to-5/) · [Slides and figure exports](https://github.com/JasperLuo0228/beyond-the-9-to-5/tree/main/presentation)
 
 ## Data sources
 
@@ -13,7 +13,7 @@ We used the New York City Department of Transportation’s 2024 Citywide Mobilit
 
 ## Code and reproducibility
 
-1. **Prepare the data.** Follow the [project setup instructions](https://github.com/JasperLuo0228/beyond-the-9-to-5#readme) and restore the six survey CSV files listed in the [source manifest](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/outputs/tables/journey_weight_validation/snapshot_manifest.csv) under `data/raw/`. Run [02_preprocessing.ipynb](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/notebooks/02_preprocessing.ipynb) to check survey identifiers and diary completion and convert departure times to New York time.
+1. **Prepare the data.** Follow the [project setup instructions](https://github.com/JasperLuo0228/beyond-the-9-to-5#readme) and run `python scripts/download_data.py` to verify the study inputs under `data/raw/`. Run [02_preprocessing.ipynb](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/notebooks/02_preprocessing.ipynb) to check survey identifiers and diary completion and convert departure times to New York time.
 2. **Calculate the estimates.** Run [03_final_analysis.ipynb](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/notebooks/03_final_analysis.ipynb) to produce [final_results.csv](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/outputs/tables/final_results.csv). We applied official citywide trip weights and compared alternative rush windows and linked journey starts.
 3. **Rebuild the slides.** [build.py](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/presentation/build.py) draws the charts on slides 2–6 from [figure_data.csv](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/presentation/figure_data.csv). The [template](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/presentation/slide_template.html) contains the website map on the cover, the text, and the layout. Run `python3 presentation/build.py --html-only` from the project root, or follow the [PDF instructions](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/presentation/README.md#rebuild-the-slides).
 4. **Check the figures.** [export_figures.py](https://github.com/JasperLuo0228/beyond-the-9-to-5/blob/main/presentation/export_figures.py) extracts the plotted values from the analysis table, checks all 168 weekday heatmap cells against the HTML, and exports the six figure panels from the PDF.

@@ -333,4 +333,6 @@
 @media (max-width: 760px) {
   .story-stage .map-navigation { flex-direction: column; gap: 4px; }
   .story-step { padding-top: clamp(155px, 43svh, 435px); }
+  #story-conclusion { padding-top: clamp(180px, 100svh - 530px, 43svh); padding-bottom: 240px; }
+  #story-conclusion h2 { font-size: clamp(2rem, 8.5vw, 3.5rem); }
 }

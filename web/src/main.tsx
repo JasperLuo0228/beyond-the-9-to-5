@@ -33,8 +33,16 @@ function Method({ data }: { data: MobilityData }) {
           <li><a href={sourceUrl} download>Download website source and released aggregates</a></li>
         </ul>
       </details>
+      <details id="how-we-built-this" className="method-disclosure"><summary>How We Built This</summary>
+        <p>To see whose schedules fit the rush hour, we joined travel diaries to employment and survey-day records in Python. A transit journey can span several rows, so we checked whether counting each journey once changed our conclusions.</p>
+        <p>We grouped departures by hour and survey zone. MapLibre GL JS and deck.gl draw the flows between zones. React and D3 keep the map, clock and charts on the same hour. The public site loads only group summaries and zone boundaries.</p>
+      </details>
       <details className="method-disclosure"><summary>Reproduce the analysis</summary>
-        <p>Restore the pinned inputs listed in the repository, install its Python requirements, and run notebooks 02 and 03 in order. The website export scripts rebuild and validate the public aggregates from those outputs. The repository also documents the trip-structure, geography, and weighting audits.</p>
+        <p>Run <code>python scripts/download_data.py</code> from the repository root, then run notebooks 02 and 03 in order. See the <a href="https://github.com/JasperLuo0228/beyond-the-9-to-5#reproduce-the-analysis">reproduction guide</a> for setup and export commands.</p>
+      </details>
+      <details id="ai-use" className="method-disclosure"><summary>AI Use Statement</summary>
+        <p>We used AI to discuss research questions, write and debug code, refine the design and check calculations. Our team chose the comparison groups and rush windows, checked the survey definitions against NYC DOT documentation and reviewed the figures.</p>
+        <p>For example, the off-peak share for full-time workers was 14.0 percentage points lower than for adults neither employed nor seeking work on weekdays and 1.6 points higher on weekends. We emphasize how much the gap narrowed. We did not test statistical significance.</p>
       </details>
       <p>Ruiming Luo, Yuhan Chi, and Yihan Wang · Columbia University STAT5702</p>
     </section>
@@ -95,7 +103,7 @@ type Experience = 'story' | 'explore' | 'behind';
 function experienceFor(hash: string): Experience {
   if (['#explore', '#nyc-in-motion', '#od-matrix', '#flow-inspector', '#geography', '#two-new-yorks', '#zone-distribution',
     '#spatial-comparisons', '#zone-timing', '#departure-profiles', '#work', '#moving', '#employment-timing'].includes(hash)) return 'explore';
-  if (['#behind', '#data-and-sources', '#methodology', '#counts-and-weights', '#robustness', '#limitations', '#reproduce'].includes(hash)) return 'behind';
+  if (['#behind', '#data-and-sources', '#methodology', '#counts-and-weights', '#robustness', '#limitations', '#reproduce', '#how-we-built-this', '#ai-use'].includes(hash)) return 'behind';
   return 'story';
 }
 

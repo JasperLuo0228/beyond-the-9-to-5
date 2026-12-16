@@ -26,7 +26,7 @@ const scenes: Scene[] = [
   { id: 'story-midday', nav: 'Midday', kicker: '10:00–15:59 ET · Employment', title: 'Different schedules at midday', hour: 12, day: 'Weekday', layers: 'flows', employment: focusGroups.noSeek },
   { id: 'story-evening', nav: 'Evening rush', kicker: '16:00–18:59 ET · Mode', title: 'Two modes, two peaks', hour: 17, day: 'All', layers: 'flows', mode: transit, comparison: 'modes' },
   { id: 'story-night', nav: 'Nighttime', kicker: '19:00–23:59 ET · Weekday', title: 'Travel continues after dark', hour: 22, day: 'Weekday', layers: 'flows', comparison: 'days' },
-  { id: 'story-weekend', nav: 'Weekend', kicker: '15:00–15:59 ET · Weekend', title: 'The weekend shifts earlier', hour: 15, day: 'Weekend', layers: 'flows', comparison: 'days' },
+  { id: 'story-weekend', nav: 'Weekend', kicker: '15:00–15:59 ET · Weekend', title: 'A different weekend rhythm', hour: 15, day: 'Weekend', layers: 'flows', comparison: 'days' },
   { id: 'story-conclusion', nav: 'Conclusion', kicker: 'Beyond the 9-to-5', title: 'Whose rush hour?', hour: 17, day: 'Weekday', layers: 'flows', comparison: 'days' },
 ];
 
@@ -91,11 +91,12 @@ function Copy({ scene, data }: { scene: Scene; data: MobilityData }) {
     case 'story-weekend': return <>
       <strong className="story-stat">{pct(shareAt(weekend, hours.slice(10, 16)))}</strong>
       <p>of weighted weekend departures are at midday, compared with {pct(shareAt(weekday, hours.slice(10, 16)))} on weekdays. The exact weekend peak varies across sensitivity scenarios.</p>
-      <p className="story-source">Off-peak shares are {pct(shareAt(weekend, off))} on weekends and {pct(shareAt(weekday, off))} on weekdays. The weekend share is higher in all six sensitivity scenarios.</p>
+      <p className="story-source">Across all six checks, a larger share of weekend departures falls outside rush hours.</p>
     </>;
     default: return <>
       <p className="story-deck">New York runs on many schedules.</p>
-      <p>More than half of weighted weekday departures fall outside traditional rush windows. The busiest hour varies by day, mode, and employment group.</p>
+      <p>Off-peak travel accounts for {pct(shareAt(weekday, off))} of weighted weekday departures and {pct(shareAt(weekend, off))} on weekends.</p>
+      <p>Whose trips do we miss when we plan transit around rush hour?</p>
       <div className="story-next"><a href="#explore">Explore the data →</a><a href="#behind">Behind the Data →</a></div>
     </>;
   }
