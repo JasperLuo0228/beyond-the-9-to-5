@@ -42,6 +42,20 @@ Each bar shows the off-peak share for adults neither employed nor seeking work m
 
 ![The weekday gap is 18.4 percentage points on transit, 13.6 for walking and 7.6 for private vehicles.](06_gap_by_mode.png)
 
+## Rebuild the slides
+
+The [Python builder](build.py) draws the two line charts, heatmap, slope chart, and bars from [figure_data.csv](figure_data.csv). The [template](slide_template.html) includes the original website map, fonts, labels, text, and interactive controls. It carries the presenter credits for the distributed edition. The classroom copy includes the presenters’ university IDs.
+
+Run these commands from the project root with Python 3.10 or later. To build only the self-contained HTML file, run `python3 presentation/build.py --html-only` without installing any packages. To produce both HTML and PDF, use the commands below.
+
+```sh
+python3 -m pip install "playwright>=1.49,<2"
+python3 -m playwright install chromium
+python3 presentation/build.py
+```
+
+The new files go in `presentation/rebuilt/`. The submitted slides remain untouched. The builder checks the released data against a checksum to prevent accidental changes to the charts while the captions remain fixed. If you revise the data, review the captions, scale and callouts before updating that checksum. Earlier files named `results.csv`, `story.png`, or `explore.png` are not inputs to this release.
+
 ## Sources and reproduction
 
 The [analysis notebook](../notebooks/03_final_analysis.ipynb) produces the [summary table](../outputs/tables/final_results.csv). The [chart data](figure_data.csv) include the hourly and off-peak shares used on slides 2–6. A blank hour means the row gives the entire off-peak share. Respondent counts apply to the group used as the denominator. They can overlap across day types.

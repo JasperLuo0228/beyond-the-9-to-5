@@ -1,66 +1,253 @@
-import pandas as pd, html, pathlib, json
-P=pathlib.Path(__file__).parent
-x=pd.read_csv(P/'results.csv',low_memory=False)
-b=x[(x.scenario=='published_official') & (x.metric=='hour_given_group')]
-url='https://jasperluo0228.github.io/beyond-the-9-to-5/'
-notes=["When we think of New York transportation, we often picture the morning and evening commute. But does everyone experience the same rush hour? We use the 2024 NYC DOT Citywide Mobility Survey, covering May 6 to June 22. Our main analysis uses 109,464 published Trip records from 3,349 adults, weighted using official citywide Trip weights. Understanding when different groups travel matters for transportation service planning.","Our interactive story follows the city through a day. The map, clock and mode composition update together. These are schematic flows between survey zones, not actual routes or live vehicles. We define rush hours as 7 to 10 in the morning and 4 to 7 in the evening, Eastern Time. All other hours are off-peak. The static timeline shows the morning and evening patterns; the live website is available for further exploration.","Our first finding is that weekends shift travel away from traditional rush hours. The curves show each hour's share of weighted departures within its day type. The shaded regions mark rush windows. Even on weekdays, 56.7 percent of departures are off-peak. On weekends this rises to 68.1 percent, an 11.4 percentage-point difference. Midday alone accounts for 47.5 percent on weekends versus 37.7 percent on weekdays.","Our second finding is that different modes have different clocks. These small multiples use identical axes, and each curve is normalized within its mode across surveyed days. Private vehicle departures peak at 2 p.m., while public transit peaks at 5 p.m. This three-hour difference shows why one citywide curve cannot fully describe the timing of demand for different transportation services.","Our third finding is that employment status is associated with weekday travel timing. Among people not employed and not seeking work, 65.4 percent of weighted weekday departures are off-peak, compared with 51.4 percent among full-time workers. The difference is 14 percentage points. The hourly curves show how these groups distribute their travel across the day. This is a descriptive comparison, not evidence that employment causes the difference.","We checked whether the weekend finding depends on our analytical choices. Across six scenarios, including excluding synthetic records, using linked journeys, and changing rush windows, the weekend off-peak share remains higher. The gap ranges from 9.2 to 11.6 percentage points. The survey covers adult residents during a limited period, not all travelers year-round. Overall, New York runs on many schedules, and transportation planning should consider demand beyond traditional commuting hours.","We used AI to assist with brainstorming, coding and debugging, and visualization design. Thank you, and we welcome your questions."]
-times=[40,45,50,45,55,55,10]
-colors=['#91d3f7','#d9dce4','#8ab6ef','#c5a4e8']
-def series(**kw):
- q=b
- for k,v in kw.items():q=q[q[k]==v]
- q=q.sort_values('hour_et'); assert len(q)==24,(kw,len(q));return q.share_pct.tolist()
-def chart(ss,w=850,h=310, ymax=12):
- l,r,t,bot=50,w-22,18,h-38; X=lambda i:l+i*(r-l)/24; Y=lambda v:bot-v/ymax*(bot-t)
- a=[f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="Hourly weighted departure share">']
- for i,j in [(7,10),(16,19)]:a.append(f'<rect x="{X(i)}" y="{t}" width="{X(j)-X(i)}" height="{bot-t}" fill="#efb46d" opacity=".12"/>')
- for v in range(0,ymax+1,3):a.append(f'<path d="M{l} {Y(v)}H{r}" stroke="#39515e"/><text x="{l-8}" y="{Y(v)+5}" text-anchor="end">{v}%</text>')
- for i in [0,6,12,18,23]:a.append(f'<text x="{X(i+.5)}" y="{h-12}" text-anchor="middle">{i:02}:00</text>')
- for name,vals,c in ss:
-  a.append('<polyline fill="none" stroke="'+c+'" stroke-width="3.5" stroke-linejoin="round" points="'+' '.join(f'{X(i+.5):.2f},{Y(v):.2f}' for i,v in enumerate(vals))+'"/>')
- a.append('</svg>');return ''.join(a)
-def legend(ss):return '<div class="legend">'+''.join(f'<span><i style="background:{c}"></i>{html.escape(n)}</span>' for n,v,c in ss)+'<span><i style="background:#806b50"></i>Rush windows</span></div>'
-day=[(d,series(breakdown='Day type',day_type=d,mode_group='All',employment_group='All'),colors[i]) for i,d in enumerate(['Weekday','Weekend'])]
-who=[(d,series(breakdown='Employment',day_type='Weekday',mode_group='All',employment_group=d),colors[i]) for i,d in enumerate(['Full-time','Not employed, not seeking'])]
-modes=[(d,series(breakdown='Mode',day_type='All',mode_group=d,employment_group='All'),colors[i]) for i,d in enumerate(['Private vehicle','Public transit','Walking','Cycling / micromobility'])]
-modes=[(n,v,('#e4b17d' if i==0 else '#aaa7f3' if i==1 else c)) for i,(n,v,c) in enumerate(modes)]
-maxmode=max(12,3*__import__('math').ceil(max(max(v) for n,v,c in modes)/3))
-def link(hash,label):return f'<a href="{url}#{hash}" target="_blank" rel="noopener">{label} ↗</a>'
-def stat(v,label):return f'<div class="stat"><strong>{v}</strong><span>{label}</span></div>'
-def frame():return f'<div class="live"><button onclick="loadLive()">Load live Story map ↗</button><span>Optional · internet required</span><iframe title="Live project story" data-src="{url}#story"></iframe></div>'
-slides=[('CONTEXT','Beyond the 9-to-5',f'<div class="hero"><p class="question">Does everyone in New York City experience the same rush hour?</p><p>Understanding travel timing beyond the traditional commute.</p><div class="stats">{stat("109,464","Published Trip records")}{stat("3,349","Surveyed adults")}</div><p>NYC DOT · 2024 Citywide Mobility Survey<br>May 6–June 22, 2024 · Official citywide Trip weights</p><p>{link("story","Open the interactive project")}</p><small>Ruiming Luo · Yuhan Chi · Yihan Wang | Columbia STAT5702</small></div>'),('INTERACTIVE STORY','A day in New York',f'<div class="split"><div>{chart(day[:1],650,300)}{legend(day[:1])}<p class="small">Static fallback: weighted weekday departures by hour.</p>{frame()}</div><div><h2>One linked visual story</h2><p>Survey-zone flows · mobility clock · mode composition</p>{stat("20.0%","Weekday departures during morning rush")}<p>Rush windows: 07:00–09:59 and 16:00–18:59 ET.</p><p class="small">Map flows are schematic, not actual routes or live locations.</p>{link("story","Open full Story")}</div></div>'),('FINDING 01 / WHEN','Weekends shift travel off-peak',f'<div class="split"><div>{chart(day)}{legend(day)}<p class="small">Hourly share within each day type · Eastern Time</p></div><div>{stat("56.7%","Weekday off-peak")}{stat("68.1%","Weekend off-peak")}{stat("+11.4 pp","Weekend minus weekday")}{link("explore","Explore hourly patterns")}</div></div>'),('FINDING 02 / HOW','Different modes, different clocks',f'<div class="multiples">'+''.join(f'<div><h3>{n} {" · 14:00 peak" if i==0 else " · 17:00 peak" if i==1 else ""}</h3>{chart([(n,v,c)],520,175,maxmode)}</div>' for i,(n,v,c) in enumerate(modes))+f'</div><p class="small">Weighted hourly share within each mode · common axes · all surveyed days · shaded rush windows. {link("explore","Explore modes")}</p>'),('FINDING 03 / WHO','Whose rush hour is it?',f'<div class="split"><div>{chart(who,ymax=15)}{legend(who)}<p class="small">Weekday hourly share within each employment group.</p></div><div>{stat("51.4%","Full-time workers · off-peak")}{stat("65.4%","Not employed, not seeking · off-peak")}{stat("14.0 pp","Weekday difference")}<p class="small">Association, not causation.</p>{link("story","See the midday story")}</div></div>'),('ROBUSTNESS & CONCLUSION','One city. Many rhythms.', '<div class="split"><div><h3>Weekend minus weekday off-peak share</h3>'+''.join(f'<div class="barrow"><span>{n}</span><div class="track"><i style="width:{v/12*100}%"></i></div><b>+{v:.1f}</b></div>' for n,v in zip(['Official Trip weights','Exclude synthetic records','Unweighted linked journeys','Candidate journey weight','Expanded rush windows','Narrow rush windows'],[11.4,11.6,10.3,9.2,11.4,9.9]))+f'<p class="small">Percentage points · all six contrasts positive. {link("behind","Behind the Data")}</p></div><div><h2>Plan beyond the commute.</h2><p>Travel demand varies by day, mode and employment group.</p><p class="small">Limitations: adult NYC residents, May–June 2024; repeated records; descriptive estimates, not causal or year-round.</p>{link("story","Explore the public project")}</div></div>'),('TRANSPARENCY','AI Use Statement','<div class="hero"><p>AI tools assisted with brainstorming, coding and debugging, visualization design.</p><p>The team is responsible for verifying the analysis, interpreting the results and explaining the submitted work.</p></div>')]
-import base64
-from PIL import Image
-from io import BytesIO
-def photo(name, crop=None):
- im=Image.open(P/(name+'.png'))
- if crop: im=im.crop(tuple(round(v*d) for v,d in zip(crop,[im.width,im.height,im.width,im.height])))
- buf=BytesIO();im.save(buf,format='PNG');return '<img class="shot" alt="Actual project website screenshot" src="data:image/png;base64,'+base64.b64encode(buf.getvalue()).decode()+'">'
-def heatmap():
- groups=['Full-time','Part-time','Self-employed','Not employed, not seeking','Unemployed, seeking','Employed, currently on leave','Unpaid volunteer or intern']
- a=['<svg viewBox="0 0 850 275" role="img" aria-label="Weekday employment heatmap">']; l=220;cw=25
- for i,g in enumerate(groups):
-  vals=series(breakdown='Employment',day_type='Weekday',mode_group='All',employment_group=g)
-  a.append(f'<text x="0" y="{40+i*29}">{g}</text>')
-  for j,v in enumerate(vals):
-   t=min(1,v/14); c=tuple(round(u+(z-u)*t) for u,z in zip((22,30,39),(145,211,247)))
-   a.append(f'<rect x="{l+j*cw}" y="{22+i*29}" width="23" height="25" rx="2" fill="rgb{c}"/>')
- for j in [0,3,6,9,12,15,18,21,23]:a.append(f'<text x="{l+j*cw+11}" y="15" text-anchor="middle">{j:02}</text>')
- for j in [7,8,9,16,17,18]:a.append(f'<path d="M{l+j*cw} 19h23" stroke="#aab9c6" stroke-width="2"/>')
- for i in range(15):
-  t=i/14;c=tuple(round(u+(z-u)*t) for u,z in zip((22,30,39),(145,211,247)));a.append(f'<rect x="{l+i*15}" y="238" width="15" height="12" fill="rgb{c}"/>')
- a.append('<text x="190" y="249">0%</text><text x="450" y="249">14%</text><text x="0" y="270">On leave and volunteer/intern: small samples.</text></svg>');return ''.join(a)
-slides[0]=(slides[0][0],slides[0][1],'<div class="split intro"><div>'+slides[0][2]+'</div><div>'+photo('story',(.45,.08,1,.94))+'<p class="small">The Story · morning rush</p></div></div>')
-slides[1]=(slides[1][0],slides[1][1],'<div class="storygrid"><div>'+photo('story')+frame()+'</div><div>'+stat('20.0%','Weighted weekday departures in morning rush')+'<p>08:00 · busiest morning hour</p><p class="small">Rush windows: 07:00–09:59 and 16:00–18:59 ET. Schematic survey-zone flows, not actual routes.</p>'+link('story','Open full Story')+'</div></div>')
-slides[3]=(slides[3][0],slides[3][1],'<div class="modegrid"><div>'+chart(modes[:2],650,270,maxmode)+legend(modes[:2])+'<p class="small">Hourly share within each mode · all days</p><div class="stats">'+stat('14:00','Private vehicle peak')+stat('17:00','Public transit peak')+'</div></div><div>'+photo('explore',(.035,.67,.98,.99))+'<p class="small">Website: mode composition by hour (all days). Different denominator: share of all departures within an hour.</p>'+link('explore','Explore modes')+'</div></div>')
-slides[4]=(slides[4][0],slides[4][1],'<div class="split"><div><h3>Hourly departure heatmap · weekdays</h3>'+heatmap()+'<p class="small">Website-style reconstruction from latest data. Brighter = larger share within row; marked hours = rush windows.</p>'+link('explore','Explore interactive heatmap')+'</div><div>'+stat('51.4%','Full-time · weekday off-peak')+stat('65.4%','Not employed, not seeking · weekday off-peak')+stat('14.0 pp','Difference')+'<p class="small">Descriptive association, not causation.</p></div></div>')
-notes[1]=notes[1].replace('The static timeline shows the morning and evening patterns; the live website is available for further exploration.','Here the screenshot shows the morning rush at 8 a.m.; we can open the live map to see the linked animation.')
-notes[3]=notes[3].replace('These small multiples use identical axes, and each curve is normalized within its mode across surveyed days.','The two curves share an axis, and each is normalized within its mode across surveyed days.').replace('This three-hour difference shows why one citywide curve cannot fully describe the timing of demand for different transportation services.','The website stacked bars answer a different question: the mode mix within each hour, not the peak hour within a mode.')
-notes[4]=notes[4].replace('The hourly curves show how these groups distribute their travel across the day.','The heatmap shows the hourly share within each employment group, with brighter cells indicating higher shares.')
-css='''*{box-sizing:border-box}body{margin:0;background:#09141d;color:#f2f7fa;font:22px Arial,sans-serif}main{width:100vw;height:100vh;display:grid;place-items:center}.slide{display:none;width:min(100vw,177.777vh);height:min(100vh,56.25vw);padding:3.5% 4%;background:#11232e;position:relative;overflow:hidden}.slide.active{display:block}h1{font-size:clamp(24px,4vw,62px);margin:12px 0 24px;letter-spacing:-.04em}h2{font-size:1.5em;color:#a1ded0}h3{font-size:1em;margin:5px 0}p{line-height:1.35;margin:12px 0}.kicker,small,.small{color:#b6cbd4;font-size:.72em}.kicker{letter-spacing:.15em;font-weight:bold}.split{display:grid;grid-template-columns:1.65fr 1fr;gap:35px;align-items:center}.hero{max-width:90%;font-size:1.25em}.question{font-size:1.55em;color:#a1ded0}.stats{display:flex;gap:60px}.stat{margin:10px 0 18px}.stat strong{display:block;font-size:2.1em;color:#a1ded0;line-height:1.05}.stat span{font-size:.78em;color:#d5e4e9}a{color:#a1ded0}svg{width:100%;display:block}svg text{font:13px Arial;fill:#c8dce4}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:.65em}.legend i{display:inline-block;width:12px;height:12px;margin-right:5px}.multiples{display:grid;grid-template-columns:1fr 1fr;gap:10px 30px}.barrow{display:grid;grid-template-columns:1.5fr 1fr 55px;gap:10px;align-items:center;margin:14px 0;font-size:.73em}.track{height:16px;background:#304652}.track i{display:block;height:100%;background:#70c9bb}.footer{position:absolute;bottom:2%;left:4%;right:4%;display:flex;justify-content:space-between;font-size:.6em;color:#9db6c2}.live{font-size:.65em;display:flex;gap:10px;align-items:center}.live iframe{display:none}.live.open iframe{display:block;position:fixed;inset:5vh 5vw;width:90vw;height:85vh;background:white;z-index:10;border:2px solid #70c9bb}.live.open button{position:fixed;top:1vh;right:5vw;z-index:11}button{cursor:pointer;border:1px solid #70c9bb;border-radius:5px;background:#203b48;color:#fff;padding:7px 12px}nav{position:fixed;bottom:8px;right:12px;z-index:20;display:flex;gap:5px} @page{size: 13.333in 7.5in;margin:0}@media print{body{font-size:20px;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{display:block;width:auto;height:auto}.slide,.slide.active{display:block;width:13.333in;height:7.5in;padding:.45in .55in;break-after:page}h1{font-size:48px}.live,nav{display:none!important}.slide:last-child{break-after:auto}}'''
-css += """body{background:#090d12}.slide{background:#0d1219}h1{font-family:Georgia,serif;font-weight:400;color:#f1f4f8}.stat strong,.question,h2,a{color:#91d3f7}.shot{display:block;width:100%;object-fit:contain;border:1px solid #35434f;border-radius:4px}.storygrid{display:grid;grid-template-columns:2.8fr 1fr;gap:22px;align-items:center}.storygrid .shot{max-height:490px}.modegrid{display:grid;grid-template-columns:1.2fr 1fr;gap:25px;align-items:center}.modegrid .stats{gap:25px}.intro .hero{font-size:.95em;max-width:100%}.intro .stats{gap:20px}.intro .shot{max-height:440px}.track i{background:#91d3f7}.live{margin-top:8px}.slide{padding:2.6% 4%}h1{margin:8px 0 16px}.footer{right:16%}@media print{.storygrid .shot{max-height:4.7in}.intro .shot{max-height:4.4in}.footer{right:4%}}"""
-slides=[(k,t,body.replace('<text ', '<text fill="#c8dce4" font-family="Arial" font-size="13" ')) for k,t,body in slides]
-sections=''.join(f'<section class="slide {"active" if i==0 else ""}"><div class="kicker">{k}</div><h1>{t}</h1>{body}<div class="footer"><span>BEYOND THE 9-TO-5 · NYC DOT CMS 2024</span><span>{i+1:02} / 07</span></div></section>' for i,(k,t,body) in enumerate(slides))
-js="""let idx=0;const slides=[...document.querySelectorAll('.slide')];function show(i){idx=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,j)=>s.classList.toggle('active',j===idx));document.querySelector('.live').classList.remove('open')}function loadLive(){let d=document.querySelector('.live'),f=d.querySelector('iframe');if(!f.getAttribute('src'))f.src=f.dataset.src;d.classList.toggle('open');d.querySelector('button').textContent=d.classList.contains('open')?'Close live map':'Load live Story map ↗'}document.addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();show(idx+1)}if(['ArrowLeft','PageUp'].includes(e.key))show(idx-1);if(e.key==='Escape')document.querySelector('.live').classList.remove('open')});show(0);"""
-(P/'presentation.html').write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Beyond the 9-to-5</title><style>{css}</style><main>{sections}</main><nav><button onclick="show(idx-1)">←</button><button onclick="show(idx+1)">→</button><button onclick="document.documentElement.requestFullscreen()">Full screen</button></nav><script>{js}</script></html>')
-(P/'speaker_notes.md').write_text('# Speaker notes · 5 minutes\n\n'+ '\n\n'.join(f'## Slide {i+1} — {s[1]} ({times[i]} seconds)\n\n{notes[i]}' for i,s in enumerate(slides)))
+"""Build the seven-slide Beyond the 9-to-5 deck from published survey summaries.
+
+The template contains the authors, narrative, typography, cover map, and
+navigation. The charts on slides 2–6 are drawn here. Generated files go
+into rebuilt/ so the checked-in slides remain untouched.
+"""
+from html import escape
+from pathlib import Path
+import argparse
+import csv
+import hashlib
+import math
+
+HERE = Path(__file__).resolve().parent
+wd, we = "Weekday", "Weekend"
+modes = ["Public transit", "Walking", "Private vehicle"]
+groups = ["Full-time", "Part-time", "Self-employed", "Not employed, not seeking",
+          "Unemployed, seeking", "Employed, currently on leave", "Unpaid volunteer or intern"]
+A, B = groups[0], groups[3]
+rush = {7, 8, 9, 16, 17, 18}
+data = {}
+
+
+def load_data():
+    # The text and callouts describe this release. Stop if a new export
+    # would place different data under the original captions.
+    csv_text = (HERE / "figure_data.csv").read_text(encoding="utf-8-sig")
+    if hashlib.sha256(csv_text.encode()).hexdigest() != "3f52826f2c75f6bc9ae17605f65706de178ec5dcc7e3cd7ff10cdbfbd3f3cf2a":
+        raise ValueError("The chart data changed. Check the release, captions and data before rebuilding.")
+    data.clear()
+    for row in csv.DictReader(csv_text.splitlines()):
+        hour = int(row["hour_et"]) if row["hour_et"] else None
+        key = row["day_type"], row["mode"], row["employment"], hour
+        record = float(row["weighted_share_pct"]), int(row["group_respondents"])
+        if key in data and data[key] != record:
+            raise ValueError(f"Inconsistent estimates for {key}")
+        data[key] = record
+
+
+def item(day, mode="All", group="All"):
+    return data[day, mode, group, None][0]
+
+
+def hourly(day, mode="All", group="All"):
+    values = [data[day, mode, group, h][0] for h in range(24)]
+    if not math.isclose(sum(values), 100, abs_tol=1e-6):
+        raise ValueError("Invalid hourly total")
+    if day == wd or day == we:
+        off = sum(v for h, v in enumerate(values) if h not in rush)
+        if abs(off - item(day, mode, group)) > 1e-6:
+            raise ValueError("Off-peak share does not match the hourly distribution")
+    return values
+
+
+def gap(day, mode):
+    return item(day, mode, B) - item(day, mode, A)
+
+
+# SVG primitives, hourly profiles, the weekday/weekend slope chart and mode bars.
+blue = '#135a85'
+orange = '#aa451d'
+ink = '#112639'
+linegrey = '#c9d4db'
+muted = '#455c6a'
+paper = '#fcfcfb'
+shade = '#e5ecf1'
+
+def pct(z):
+    return f'{z:.1f}%'
+
+def point(x, y, c, r=8, stroke=paper, sw=2.5):
+    return f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r}" fill="{c}" stroke="{stroke}" stroke-width="{sw}"/>'
+
+def rule(x, y, x1, y1, c=linegrey, w=1.3, dash=''):
+    return f'<line x1="{x:.2f}" y1="{y:.2f}" x2="{x1:.2f}" y2="{y1:.2f}" stroke="{c}" stroke-width="{w}" ' + (f'stroke-dasharray="{dash}"' if dash else '') + '/>'
+
+def label(x, y, s, c=ink, sz=23, a='start', bold=False, halo='', extra=''):
+    return f'<text x="{x:.2f}" y="{y:.2f}" font-size="{sz}" text-anchor="{a}" font-weight="{(700 if bold else 400)}" fill="{c}" ' + (f'style="paint-order:stroke;stroke:{halo};stroke-width:6px;stroke-linejoin:round" ' if halo else '') + extra + '>' + escape(s) + '</text>'
+
+def svg(w, h, title, contents, cls=''):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" class="{cls}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}"><title>{escape(title)}</title>{contents}</svg>'
+
+def houraxis():
+    return [(0, 'Midnight'), (4, '4 a.m.'), (8, '8 a.m.'), (12, 'Noon'), (16, '4 p.m.'), (20, '8 p.m.'), (23, '11 p.m.')]
+
+def profiles(isday):
+    a, b = [hourly(wd), hourly(we)] if isday else [hourly('All', 'Public transit'), hourly('All', 'Private vehicle')]
+    x0 = 82
+    x1 = 1267
+    top = 28
+    bot = 412
+    step = (x1 - x0) / 24
+    X = lambda z: x0 + (z + 0.5) * step
+    Y = lambda v: bot - (bot - top) * v / 11
+    q = ''
+    for t in [7, 16]:
+        q += f'<rect x="{x0 + step * t:.2f}" y="{top}" width="{step * 3:.2f}" height="{bot - top}" fill="{shade}"/>'
+    for t in range(0, 11, 2):
+        q += rule(x0, Y(t), x1, Y(t), '#8aa0ad' if not t else linegrey, 1.35)
+        q += label(x0 - 14, Y(t) + 8, f'{t}%', muted, 22, 'end')
+    for hour, t in houraxis():
+        q += label(X(hour), bot + 38, t, muted, 22, 'middle')
+    for arr, c in [(a, blue), (b, orange)]:
+        pts = ' '.join((f'{X(j):.2f},{Y(v):.2f}' for j, v in enumerate(arr)))
+        dash = 'stroke-dasharray="14 10"' if c == orange else ''
+        q += f'<polyline fill="none" stroke="{c}" stroke-linejoin="round" stroke-linecap="round" stroke-width="5" {dash} points="{pts}"/>'
+    if isday:
+        for series, c in ((a, blue), (b, orange)):
+            x, y = (X(8), Y(series[8]))
+            q += point(x, y, c, 9, shade)
+            q += label(x if c == blue else x + 12, y - 19 if c == blue else y + 34, pct(series[8]), c, 28, 'middle' if c == blue else 'start', True, shade)
+        desc = 'At 8 a.m., the share of daily departures is 7.7% on weekdays and 3.6% on weekends. Midday travel is more prominent on weekends.'
+    else:
+        for series, c in ((a, blue), (b, orange)):
+            t = series.index(max(series))
+            x, y = (X(t), Y(series[t]))
+            q += point(x, y, c, 9, shade if t == 17 else paper)
+            if t == 17:
+                q += rule(x + 9, y - 6, x + 55, y - 29, c, 2) + label(x + 61, y - 23, f'5 p.m.  ({pct(series[t])})', c, 26, 'start', True, paper)
+            else:
+                q += rule(x - 3, y - 11, x - 25, y - 49, c, 2) + label(x - 32, y - 44, f'2 p.m.  ({pct(series[t])})', c, 26, 'end', True, paper)
+        desc = 'Across all days, private vehicles peak at 2 p.m. (8.0%) and transit at 5 p.m. (9.6%).'
+    return svg(1304, 467, desc, q, 'hourly')
+
+def slope():
+    x0 = 462
+    x1 = 1026
+    top = 81
+    bottom = 433
+    Y = lambda p: bottom - (p - 45) * (bottom - top) / 30
+    q = ''
+    for val in range(45, 76, 5):
+        q += rule(x0, Y(val), x1, Y(val))
+        q += label(1278, Y(val) + 8, f'{val}%', muted, 21, 'end')
+        q += rule(x1, Y(val), 1205, Y(val), '#d5dde2', 1.1, '3 6')
+    for pos, n in [(x0, 'Weekdays'), (x1, 'Weekends')]:
+        q += rule(pos, top, pos, bottom, '#8ca1ae', 1.7)
+        q += label(pos, 44, n, ink, 26, 'middle', True)
+    for group, c in [(B, orange), (A, blue)]:
+        v = item(wd, 'All', group)
+        w = item(we, 'All', group)
+        y0, y1 = (Y(v), Y(w))
+        q += rule(x0, y0, x1, y1, c, 5, '15 10' if group == B else '')
+        q += point(x0, y0, c, 9) + point(x1, y1, c, 9)
+        if group == B:
+            q += label(6, y0 - 5, 'Not employed and', c, 25, 'start', True)
+            q += label(6, y0 + 26, 'not seeking work', c, 25, 'start', True)
+        else:
+            q += label(6, y0 + 10, 'Full-time workers', c, 25, 'start', True)
+        q += label(x0 - 24, y0 + 11, pct(v), c, 33, 'end', True)
+        off = 21 if group == B else -23
+        q += rule(x1 + 11, y1, x1 + 35, y1 + off, c, 1.8)
+        q += label(x1 + 42, y1 + off + 11, pct(w), c, 33, 'start', True, paper)
+        q += label((x0 + x1) / 2 - 20, (y0 + y1) / 2 + (-21 if group == B else 52), f'+{w - v:.1f} points', c, 23, 'middle', True, paper)
+    return svg(1304, 465, 'Off-peak shares by day type. Full-time workers rise from 51.4% to 68.5%. Adults not employed and not seeking work move from 65.4% to 66.9%.', q, 'slope')
+
+def table_bars():
+    x0 = 756
+    x1 = 1234
+    scale = (x1 - x0) / 20
+    q = label(3, 61, 'Mode', ink, 24, 'start', True) + label(321, 32, 'Full-time', blue, 23, 'middle', True) + label(321, 61, 'workers', blue, 23, 'middle', True)
+    q += label(552, 32, 'Not employed and', orange, 23, 'middle', True) + label(552, 61, 'not seeking work', orange, 23, 'middle', True)
+    q += label(x0, 61, 'Difference in percentage points', ink, 24, 'start', True)
+    for v in [0, 5, 10, 15, 20]:
+        x = x0 + v * scale
+        q += rule(x, 88, x, 337, muted if v == 0 else linegrey, 1.25)
+        q += label(x, 372, str(v), muted, 22, 'middle')
+    q += rule(0, 86, 1292, 86, '#91a4ae', 1.6)
+    for i, m in enumerate(modes):
+        y = 129 + i * 83
+        q += label(3, y + 9, m, ink, 25, 'start', True)
+        q += label(321, y + 10, pct(item(wd, m, A)), blue, 28, 'middle', True)
+        q += label(552, y + 10, pct(item(wd, m, B)), orange, 28, 'middle', True)
+        g = gap(wd, m)
+        q += f'<rect x="{x0}" y="{y - 17}" width="{g * scale:.2f}" height="34" fill="#335b73"/>'
+        q += label(x0 + scale * g + 13, y + 9, f'{g:.1f}', ink, 25, 'start', True, paper)
+        q += rule(0, y + 41, 1292, y + 41, '#d7dfe2')
+    return svg(1304, 394, 'Weighted share of weekday departures outside rush hours. Public transit 46.1% and 64.5%, walking 52.2% and 65.8%, private vehicle 58.1% and 65.7%. Gaps are 18.4, 13.6 and 7.6 percentage points.', q, 'barstable')
+
+
+def heat_color(value):
+    # Piecewise linear interpolation on the shared 0–11% scale.
+    palette = ["eff4f7", "d4e5ef", "a4cbe1", "6ba5c9", "3379a5", "07436d"]
+    position = min(1, max(0, value / 11)) * (len(palette) - 1)
+    left = min(len(palette) - 2, int(position))
+    mix = position - left
+    start, end = (bytes.fromhex(c) for c in palette[left:left + 2])
+    return "#" + bytes(round(a * (1 - mix) + b * mix) for a, b in zip(start, end)).hex()
+
+
+def heat_rows():
+    labels = {"Full-time": "Full-time workers", "Employed, currently on leave": "Employed, on leave",
+              "Unemployed, seeking": "Unemployed, seeking work"}
+    rows = ["<tbody>"]
+    for r, group in enumerate(groups):
+        name = labels.get(group, group)
+        count = data[wd, "All", group, None][1]
+        star = " *" if count < 50 else ""
+        style = {0: "fullrow", 3: "outrow"}.get(r, "")
+        rows.append(f'<tr class="{style}"><th scope="row">{escape(name)}{star}</th>')
+        for h, share in enumerate(hourly(wd, "All", group)):
+            tab = 0 if (r, h) == (0, 17) else -1
+            alt = f"{name} · {h:02}:00–{h:02}:59 ET · {share:.1f}% of weekday departures in this group"
+            rows.append(f'<td><button class="hmcell" data-r="{r}" data-h="{h}" data-pct="{share:.9f}" '
+                        f'aria-label="{escape(alt)}" tabindex="{tab}" '
+                        f'style="background-color:{heat_color(share)}"></button></td>')
+        rows.append(f'<td class="off">{item(wd, "All", group):.1f}%</td></tr>')
+    return "".join(rows) + "</tbody>"
+
+
+def build_html():
+    load_data()
+    html = (HERE / "slide_template.html").read_text(encoding="utf-8")
+    charts = {"DAY_LINES": profiles(True), "MODE_LINES": profiles(False), "HEAT_ROWS": heat_rows(),
+              "EMPLOYMENT_SLOPE": slope(), "MODE_GAPS": table_bars()}
+    for name, chart in charts.items():
+        token = "{{" + name + "}}"
+        if html.count(token) != 1:
+            raise ValueError(f"Check the template slot for {name}")
+        html = html.replace(token, chart)
+    return html
+
+
+def print_pdf(source, browser_path):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=browser_path)
+        page = browser.new_page(viewport={"width": 1440, "height": 810}, offline=True)
+        page.goto(source.as_uri())
+        page.emulate_media(media="print")
+        page.evaluate("document.fonts.ready")
+        if page.locator("section").count() != 7 or page.locator("button.hmcell").count() != 168:
+            raise ValueError("Unexpected number of slides or heatmap cells")
+        if not page.evaluate("Array.from(document.images).every(im => im.naturalWidth > 0)"):
+            raise ValueError("The cover map could not be loaded")
+        page.evaluate("document.title = 'Beyond the 9-to-5'")
+        page.pdf(path=source.with_suffix(".pdf"), prefer_css_page_size=True,
+                 print_background=True, tagged=True, outline=True)
+        browser.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--html-only", action="store_true", help="Skip PDF rendering")
+    parser.add_argument("--chromium", help="Path to a local Chromium executable")
+    args = parser.parse_args()
+    target = HERE / "rebuilt" / "presentation.html"
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(build_html(), encoding="utf-8")
+    print("Wrote", target)
+    if not args.html_only:
+        print_pdf(target, args.chromium)
+        print("Wrote", target.with_suffix(".pdf"))
