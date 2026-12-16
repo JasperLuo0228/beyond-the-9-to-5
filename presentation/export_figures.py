@@ -40,8 +40,10 @@ def export_panels():
         if len(pdf) != 7 or "Employment status" not in pdf[3].get_text():
             raise ValueError("Expected the seven-slide deck with a heatmap on slide 4.")
         for page, clip, name in zip(pdf, CLIPS, NAMES):
+            destination = HERE / "rebuilt" if page.number == 0 else HERE
+            destination.mkdir(exist_ok=True)
             page.get_pixmap(matrix=fitz.Matrix(2.5, 2.5), clip=fitz.Rect(clip),
-                            alpha=False).save(HERE / name)
+                            alpha=False).save(destination / name)
 
 
 def read_table(path):
@@ -117,4 +119,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     export_values(args.table)
     export_panels()
-    print(f"Wrote {len(NAMES)} PNGs to {HERE}")
+    print(f"Wrote {len(NAMES)} PNGs including the cover in rebuilt/")

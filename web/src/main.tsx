@@ -29,7 +29,7 @@ function Method({ data }: { data: MobilityData }) {
           <li><a href="https://data.cityofnewyork.us/d/sx7h-iavd">Citywide Mobility Survey Zone Boundaries</a></li>
           <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-user-guide.pdf">NYC DOT survey user guide</a></li>
           <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-report.pdf">NYC DOT survey results</a></li>
-          <li><a href="https://github.com/JasperLuo0228/beyond-the-9-to-5#reproducing-the-research">Repository, notebooks, and input manifest</a></li>
+          <li><a href="https://github.com/JasperLuo0228/beyond-the-9-to-5#reproduce-the-analysis">Repository, notebooks, and input manifest</a></li>
           <li><a href={sourceUrl} download>Download website source and released aggregates</a></li>
         </ul>
       </details>

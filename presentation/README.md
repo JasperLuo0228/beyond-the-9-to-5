@@ -8,9 +8,9 @@ We analyzed 109,464 trip records from 3,349 adult New Yorkers in the [2024 NYC D
 
 ## 1. Where trips start and end at 8 a.m. on weekdays
 
-The [website map](https://jasperluo0228.github.io/beyond-the-9-to-5/#story) connects survey zones. The arcs summarize trips between zones, and circles mark trips within a zone. Line width and circle area show shares of departures. OpenFreeMap supplies the basemap, with data from © OpenMapTiles and © OpenStreetMap contributors.
+The [morning map](https://jasperluo0228.github.io/beyond-the-9-to-5/#story-morning) shows weighted departures by survey zone. Curved lines summarize travel between zones. They represent aggregate flows rather than recorded routes. OpenFreeMap supplies the basemap, with data from © OpenMapTiles and © OpenStreetMap contributors.
 
-![Weekday travel between and within New York City survey zones at 8 a.m.](01_weekday_map.png)
+[![The Story at 08:00 on a weekday, with aggregated flows between survey zones](../docs/images/story-morning.png)](https://jasperluo0228.github.io/beyond-the-9-to-5/#story-morning)
 
 ## 2. Weekdays and weekends
 
@@ -54,7 +54,7 @@ python3 -m playwright install chromium
 python3 presentation/build.py
 ```
 
-The new files go in `presentation/rebuilt/`. The submitted slides remain untouched. The builder checks the released data against a checksum to prevent accidental changes to the charts while the captions remain fixed. If you revise the data, review the captions, scale and callouts before updating that checksum. Earlier files named `results.csv`, `story.png`, or `explore.png` are not inputs to this release.
+The new files go in `presentation/rebuilt/`. The submitted slides remain untouched. The builder checks the released data against a checksum to prevent accidental changes to the charts while the captions remain fixed. If you revise the data, review the captions, scale and callouts before updating that checksum.
 
 ## Sources and reproduction
 
@@ -67,4 +67,4 @@ python3 -m pip install PyMuPDF
 python3 presentation/export_figures.py
 ```
 
-The [export script](export_figures.py) reads the seven-slide PDF to reproduce all six PNG panels, including the website view on the cover. It extracts the figures' numeric series from the summary table, checks the hourly totals and verifies all 168 heatmap cells against the HTML. The script leaves both slide files unchanged.
+The [export script](export_figures.py) reads the seven-slide PDF to reproduce all six PNG panels. The PDF cover crop goes to `rebuilt/01_weekday_map.png`. This page uses the full-resolution website screenshot shared with the project README. It extracts the figures' numeric series from the summary table, checks the hourly totals and verifies all 168 heatmap cells against the HTML. The script leaves both slide files unchanged.
