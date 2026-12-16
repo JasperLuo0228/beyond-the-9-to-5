@@ -2,7 +2,7 @@
 
 [View the PDF](presentation.pdf) · [Interactive HTML slides](presentation.html) · [Explore the live site](https://jasperluo0228.github.io/beyond-the-9-to-5/)
 
-Seven slides compare departure times across weekdays, weekends, travel modes and employment groups. Use GitHub’s **Download raw file** button to save the HTML file and open it locally to interact with the heatmap on slide 4. Slide 7 explains how we used AI.
+Seven slides compare departure times across weekdays, weekends, travel modes and employment groups. Use GitHub’s **Download raw file** button to save the HTML file and open it locally to interact with the heatmap on slide 4. Slide 7 compares six ways of measuring the weekend gap using the [website aggregates](../web/public/data/mobility.json) and explains how we used AI.
 
 [Supporting work](supporting_work.md) · [Chart data](figure_data.csv) · [Research findings](../docs/findings.md)
 

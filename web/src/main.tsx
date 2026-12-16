@@ -8,54 +8,31 @@ import './geo.css';
 import { fmtHour, integer, pp, sum, type MobilityData } from './data';
 import Story from './story';
 import ModeLab from './mode-lab';
-import { colors, palette } from './theme';
+import { palette } from './theme';
+import { SurveyIntro, RushLab } from './survey';
 
 const dataUrl = import.meta.env.BASE_URL + 'data/mobility.json';
 const sourceUrl = import.meta.env.BASE_URL + 'source.zip';
 function Method({ data }: { data: MobilityData }) {
   const [contrast, setContrast] = useState(0);
-  const max = Math.ceil(Math.max(...data.sensitivity.scenarios.flatMap(row => row.gaps.map(Math.abs))) / 5) * 5;
+  const gaps = data.sensitivity.scenarios.map(row => row.gaps[contrast]);
+  const comparisons = ['Weekends vs. weekdays', 'Walking vs. public transit', 'Not employed, not seeking vs. full-time'];
+  const findings = ['Weekend departures have a higher off-peak share', 'Walking has a higher off-peak share than transit', 'Adults neither employed nor seeking work have a higher off-peak share than full-time workers'];
   const showWindow = (range: number[]) => fmtHour(range[0]) + '–' + fmtHour(range.at(-1)!).slice(0, 2) + ':59';
-  return <div className="methodology wrap">
-    <section id="data-and-sources" className="method-section">
-      <h2>Data &amp; Sources</h2>
-      <p>The NYC DOT survey recorded travel by adult NYC residents from May 6 to June 22, 2024. Resident travel outside the city is included. The survey does not cover visitors or represent year-round travel.</p>
-      <details id="reproduce" className="method-disclosure"><summary>Survey sources and project code</summary>
-        <ul className="source-links">
-          <li><a href="https://data.cityofnewyork.us/d/wgnh-qwsg">Citywide Mobility Survey – Trip 2024</a></li>
-          <li><a href="https://data.cityofnewyork.us/d/i2im-iqtt">Citywide Mobility Survey – Person 2024</a></li>
-          <li><a href="https://data.cityofnewyork.us/d/naav-ygga">Citywide Mobility Survey – Day 2024</a></li>
-          <li><a href="https://data.cityofnewyork.us/d/5mb3-padx">Citywide Mobility Survey – Household 2024</a></li>
-          <li><a href="https://data.cityofnewyork.us/d/sx7h-iavd">Citywide Mobility Survey Zone Boundaries</a></li>
-          <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-user-guide.pdf">NYC DOT survey user guide</a></li>
-          <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-report.pdf">NYC DOT survey results</a></li>
-          <li><a href="https://github.com/JasperLuo0228/beyond-the-9-to-5#reproduce-the-analysis">Repository, notebooks, and input manifest</a></li>
-          <li><a href={sourceUrl} download>Download website source and released aggregates</a></li>
-        </ul>
-      </details>
-      <details id="how-we-built-this" className="method-disclosure"><summary>How We Built This</summary>
-        <p>To see whose schedules fit the rush hour, we joined travel diaries to employment and survey-day records in Python. A transit journey can span several rows, so we checked whether counting each journey once changed our conclusions.</p>
-        <p>We grouped departures by hour and survey zone. MapLibre GL JS and deck.gl draw the flows between zones. React and D3 keep the map, clock and charts on the same hour. The public site loads only group summaries and zone boundaries.</p>
-      </details>
-      <details className="method-disclosure"><summary>Reproduce the analysis</summary>
-        <p>Run <code>python scripts/download_data.py</code> from the repository root, then run notebooks 02 and 03 in order. See the <a href="https://github.com/JasperLuo0228/beyond-the-9-to-5#reproduce-the-analysis">reproduction guide</a> for setup and export commands.</p>
-      </details>
-      <details id="ai-use" className="method-disclosure"><summary>AI Use Statement</summary>
-        <p>We used AI to discuss research questions, write and debug code, refine the design and check calculations. Our team chose the comparison groups and rush windows, checked the survey definitions against NYC DOT documentation and reviewed the figures.</p>
-        <p>For example, the off-peak share for full-time workers was 14.0 percentage points lower than for adults neither employed nor seeking work on weekdays and 1.6 points higher on weekends. We emphasize how much the gap narrowed. We did not test statistical significance.</p>
-      </details>
-      <p>Ruiming Luo, Yuhan Chi, and Yihan Wang · Columbia University STAT5702</p>
-    </section>
-    <section id="methodology" className="method-section">
-      <h2>Methodology</h2>
-      <p>The Story uses official citywide Trip weights. Explore can also show unweighted linked-journey starts from the survey sample.</p>
-      <details id="counts-and-weights" className="method-disclosure"><summary>Trip records, linked journeys, and weights</summary>
+  return <div className="survey wrap">
+    <SurveyIntro data={data}/>
+    <RushLab data={data}/>
+    <section id="counts-and-weights" className="survey-row">
+      <div><div className="survey-kicker">The counting rule</div>
+        <h2>One journey,<br/><em>several records.</em></h2>
+        <p>Walking to a train, riding it and walking to your destination can produce three departure records. Count the journey once and only the first departure remains.</p>
+      </div>
+      <div>
         <div className="method-units">
           <div><h3>Published Trip records</h3><p><strong>{integer(sum(data.published.All.overall.counts))}</strong> records from {integer(data.published.All.overall.people)} respondents. Official citywide Trip weights apply to published rows, which can include components of a journey.</p></div>
           <div><h3>Linked journey starts</h3><p><strong>{integer(sum(data.linked.All.overall.counts))}</strong> starts from {integer(data.linked.All.overall.people)} respondents. Each eligible linked journey contributes one unweighted start. NYC DOT supplies no official linked-journey weight.</p></div>
         </div>
         <p>We checked identifiers and diary completion and reconstructed departures in Eastern Time. Published records require a valid departure, a complete assigned diary day, and a positive citywide Trip weight. Linked journeys use the first valid departure in verified component order and require a complete starting diary day.</p>
-      </details>
       <details className="method-disclosure"><summary>Synthetic records and mode definitions</summary>
         <p>NYC DOT adds synthetic access or egress records when a transit component is missing. An access timestamp can be copied from the next transit leg, which can place it later than the actual start. The no-synthetic check omits synthetic rows and keeps the published weights for the other rows.</p>
         <p>Published rows use the released mode type. Linked journeys use the highest valid mode type among nonsynthetic components as a proxy for main mode. The official benchmark comparison is documented in the project’s mode audit. Unknown remains in the denominator and includes code 995, blank, and unrecognized responses.</p>
@@ -69,32 +46,67 @@ function Method({ data }: { data: MobilityData }) {
           <div><dt>Story origin–destination share</dt><dd>Each connection’s share of all departures in the selected hour and group, including withheld and unmapped activity.</dd></div>
         </dl>
       </details>
+      </div>
     </section>
-    <section id="robustness" className="method-section">
-      <h2>Robustness &amp; Limitations</h2>
-        <figure className="figure paper-chart sensitivity">
-          <h3>What holds across analyses?</h3>
-          <label className="select-label" htmlFor="sensitivity-contrast">Off-peak contrast
-            <select id="sensitivity-contrast" value={contrast} onChange={event => setContrast(Number(event.currentTarget.value))}>
-              {data.sensitivity.contrasts.map((name, i) => <option key={name} value={i}>{name}</option>)}
-            </select>
-          </label>
-          <ul className="sensitivity-list">{data.sensitivity.scenarios.map(row => <li key={row.label}>
-            <div><span>{row.label}</span><b>{pp(row.gaps[contrast])}</b></div>
-            <div className="sensitivity-track" aria-hidden="true"><span style={{
-              width: (Math.abs(row.gaps[contrast]) / max * 100) + '%',
-              background: row.scenario.startsWith('linked') ? colors.groupB : colors.groupA,
-            }} /></div>
+    <section id="robustness" className="survey-row">
+      <div><div className="survey-kicker">Robustness &amp; limitations</div>
+        <h2>Does the result hold?</h2>
+        <p aria-live="polite">{findings[contrast]} in all {gaps.length} checks. The gap ranges from <strong>{Math.min(...gaps).toFixed(1)} to {Math.max(...gaps).toFixed(1)} percentage points</strong>.</p>
+        <p>We varied the rush windows, excluded synthetic records and counted linked journeys. The candidate weight is experimental. These checks test definitions, not statistical significance.</p>
+      </div>
+      <figure className="survey-checks">
+        <label>Off-peak contrast
+          <select value={contrast} onChange={event => setContrast(Number(event.target.value))}>
+            {comparisons.map((name,i) => <option key={name} value={i}>{name}</option>)}
+          </select>
+        </label>
+        <ul className="sensitivity-list">{data.sensitivity.scenarios.map(row =>
+          <li key={row.label}><div><span>{row.label}</span><b>{pp(row.gaps[contrast])}</b></div>
+            <div className="sensitivity-track"><span style={{width: (100 * row.gaps[contrast] / 15) + '%'}}/></div>
           </li>)}</ul>
-          <figcaption>Each row reports the selected off-peak gap in percentage points. The candidate linked-journey weight is included only as a sensitivity check.</figcaption>
-          <details className="chart-table"><summary>See the alternate rush windows</summary>
-            <p className="caption">Expanded windows are {showWindow(data.windows.expanded.am)} and {showWindow(data.windows.expanded.pm)}. Narrow windows are {showWindow(data.windows.narrow.am)} and {showWindow(data.windows.narrow.pm)}. All times are Eastern.</p>
-          </details>
-        </figure>
-      <details id="limitations" className="method-disclosure"><summary>Survey and geographic limitations</summary>
+        <figcaption>Difference in off-peak shares, first group minus second. Each scale runs from 0 to 15 percentage points.</figcaption>
+        <details className="chart-table"><summary>See the alternate rush windows</summary>
+          <p>Expanded windows are {showWindow(data.windows.expanded.am)} and {showWindow(data.windows.expanded.pm)}. Narrow windows are {showWindow(data.windows.narrow.am)} and {showWindow(data.windows.narrow.pm)}. All times are Eastern.</p>
+        </details>
+      </figure>
+    </section>
+    <section id="limitations" className="survey-row">
+      <div><div className="survey-kicker">Survey coverage</div><h2>Where the map ends</h2>
+        <p>The survey includes NYC residents’ travel outside the city. Visitors are outside its scope, and a spring survey cannot describe a full year.</p>
+      </div>
+      <div>
+        <p>A person can depart from several zones, so adding the zone counts would count some respondents more than once. The origin zone tells us where a departure began, not where the traveler lives.</p>
         <p>Respondents may contribute multiple records and some use longer diaries. The unweighted journey sample gives more influence to people who recorded more departures. Estimates are descriptive. Small sample flags indicate limited respondents and do not measure uncertainty.</p>
         <p>The map uses 12 released survey-zone polygons and schematic connections between their representative points. The street basemap provides context. Hourly links require at least five distinct respondents and released zone summaries require at least 30. Unreleased cells can be absent or withheld. Both withheld and unmapped activity remain in the relevant denominator.</p>
-      </details>
+      </div>
+    </section>
+    <section id="reproduce" className="survey-row">
+      <div><div className="survey-kicker">NYC Open Data</div><h2>Sources &amp; code</h2>
+        <ul className="source-links">
+          <li><a href="https://data.cityofnewyork.us/d/wgnh-qwsg">Citywide Mobility Survey – Trip 2024</a></li>
+          <li><a href="https://data.cityofnewyork.us/d/i2im-iqtt">Citywide Mobility Survey – Person 2024</a></li>
+          <li><a href="https://data.cityofnewyork.us/d/naav-ygga">Citywide Mobility Survey – Day 2024</a></li>
+          <li><a href="https://data.cityofnewyork.us/d/5mb3-padx">Citywide Mobility Survey – Household 2024</a></li>
+          <li><a href="https://data.cityofnewyork.us/d/sx7h-iavd">Citywide Mobility Survey Zone Boundaries</a></li>
+          <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-user-guide.pdf">NYC DOT survey user guide</a></li>
+          <li><a href="https://www.nyc.gov/html/dot/downloads/pdf/2024-cms-report.pdf">NYC DOT survey results</a></li>
+          <li><a href="https://github.com/JasperLuo0228/beyond-the-9-to-5#reproduce-the-analysis">Repository, notebooks, and input manifest</a></li>
+          <li><a href={sourceUrl} download>Download website source and released aggregates</a></li>
+        </ul>
+      </div>
+      <div>
+      <div id="how-we-built-this" className="method-disclosure"><h3>How We Built This</h3>
+        <p>To see whose schedules fit the rush hour, we joined travel diaries to employment and survey-day records in Python. A transit journey can span several rows, so we checked whether counting each journey once changed our conclusions.</p>
+        <p>We grouped departures by hour and survey zone. MapLibre GL JS and deck.gl draw the flows between zones. React and D3 keep the map, clock and charts on the same hour. The public site loads only group summaries and zone boundaries.</p>
+      </div>
+      <div className="method-disclosure"><h3>Reproduce the analysis</h3>
+        <p>Run <code>python scripts/download_data.py</code> from the repository root, then run notebooks 02 and 03 in order. See the <a href="https://github.com/JasperLuo0228/beyond-the-9-to-5#reproduce-the-analysis">reproduction guide</a> for setup and export commands.</p>
+      </div>
+      <div id="ai-use" className="method-disclosure"><h3>AI Use Statement</h3>
+        <p>We used AI to discuss research questions, write and debug code, refine the design and check calculations. Our team chose the comparison groups and rush windows, checked the survey definitions against NYC DOT documentation and reviewed the figures.</p>
+        <p>For example, the off-peak share for full-time workers was 14.0 percentage points lower than for adults neither employed nor seeking work on weekdays and 1.6 points higher on weekends. We emphasize how much the gap narrowed. We did not test statistical significance.</p>
+      </div>
+      </div>
     </section>
   </div>;
 }
@@ -184,13 +196,6 @@ function App() {
           </header>
           <ModeLab data={data} />
         </div> : <div id="behind" className="experience">
-          <header className="experience-intro wrap">
-            <h1>Behind the Data</h1>
-            <nav className="experience-tools" aria-label="Method sections">
-              <a href="#data-and-sources">Data &amp; Sources</a><a href="#methodology">Methodology</a>
-              <a href="#robustness">Robustness &amp; Limitations</a>
-            </nav>
-          </header>
           <Method data={data} />
         </div>}
     </main>

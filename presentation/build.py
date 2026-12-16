@@ -1,7 +1,7 @@
 """Build the seven-slide Beyond the 9-to-5 deck from published survey summaries.
 
 The template contains the authors, narrative, typography, cover map, and
-navigation. The charts on slides 2–6 are drawn here. Generated files go
+navigation. The charts on slides 2–7 are drawn here. Generated files go
 into rebuilt/ so the checked-in slides remain untouched.
 """
 from html import escape
@@ -9,6 +9,7 @@ from pathlib import Path
 import argparse
 import csv
 import hashlib
+import json
 import math
 
 HERE = Path(__file__).resolve().parent
@@ -208,11 +209,25 @@ def heat_rows():
     return "".join(rows) + "</tbody>"
 
 
+def sensitivity_rows():
+    source = HERE.parent / "web/public/data/mobility.json"
+    scenarios = json.loads(source.read_text(encoding="utf-8"))["sensitivity"]["scenarios"]
+    if len(scenarios) != 6 or not all(0 < row["gaps"][0] <= 15 for row in scenarios):
+        raise ValueError("Review the weekend comparison and chart scale on slide 7")
+    rows = []
+    for row in scenarios:
+        gap = row["gaps"][0]
+        label = escape(row["label"].replace(" \u00b7 ", ", "))
+        rows.append(f'<li><span>{label}</span><i style="width:{gap / 15:.4%}"></i><b>+{gap:.1f}</b></li>')
+    return "\n".join(rows)
+
+
 def build_html():
     load_data()
     html = (HERE / "slide_template.html").read_text(encoding="utf-8")
     charts = {"DAY_LINES": profiles(True), "MODE_LINES": profiles(False), "HEAT_ROWS": heat_rows(),
-              "EMPLOYMENT_SLOPE": slope(), "MODE_GAPS": table_bars()}
+              "EMPLOYMENT_SLOPE": slope(), "MODE_GAPS": table_bars(),
+              "CHECKS": sensitivity_rows()}
     for name, chart in charts.items():
         token = "{{" + name + "}}"
         if html.count(token) != 1:
