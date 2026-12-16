@@ -358,6 +358,17 @@ button:disabled{opacity:.5}
 .s6 .disclosure p+p{margin-top:30px}
 @media print{.hmcell,.heatkey i{-webkit-print-color-adjust:exact;print-color-adjust:exact}.hm .hmcell:hover,.hm .hmcell:focus-visible{outline:0}}
 
+
+.slide.s6 {padding:62px 78px}
+.s6 h1 {font-size:56px;margin:20px 0 54px;letter-spacing:-1px}
+.s6 footer {left:78px;right:78px}
+.conclusion {display:grid;grid-template-columns: 786px 1fr;gap:70px}
+.conclusion h2 {font:inherit;font-size:24px;font-weight:700;color:#90d3ff;margin:0 0 23px}
+.conclusion p {font-size:24px;line-height:1.42;margin:0 0 22px;color:#d3dfeb}
+.conclusion ul {padding:0;margin:0 0 24px}
+.conclusion li {display:grid;grid-template-columns:392px 1fr 72px;align-items:center;height:48px;font-size:23px}
+.conclusion i {height:14px;background:#8fd3ff}
+.conclusion b {text-align:right;font-variant-numeric:tabular-nums}
 </style></head><body><main id="deck"><section class="slide s1 active" aria-label="Slide 1 of 7">
 <div class="intro">
 <div class="k">Columbia University &nbsp; / &nbsp; STAT GR5702</div>
@@ -401,10 +412,21 @@ button:disabled{opacity:.5}
 <p class="note">These differences describe travel during the survey. To assess service, we would also need bus and subway schedules and actual wait times.</p>
 <footer><span><a href="https://www.nyc.gov/html/dot/html/about/citywide-mobility-survey.shtml" target="_blank" rel="noopener">NYC DOT, 2024 Citywide Mobility Survey</a> &nbsp;·&nbsp; Official citywide trip weights</span><span class="paperfoot"><a href="https://jasperluo0228.github.io/beyond-the-9-to-5/#work" rel="noopener" target="_blank">Explore the gap by travel mode</a><span>6 / 7</span></span></footer></section>
 <section class="slide s6" aria-label="Slide 7 of 7">
-<div class="k">Transparency</div>
-<h1>AI Use Statement</h1>
-<div class="disclosure"><p>After reviewing the survey data, we proposed several research questions and discussed their strengths and weaknesses with AI. We chose to compare off-peak travel across employment groups and defined the rush-hour windows.</p><p>AI helped us write and debug code, refine the website design, and check calculations. We reviewed the figures ourselves. For example, we emphasized that the gap narrowed from 14.0 percentage points on weekdays to 1.6 on weekends.</p></div>
-<footer><span>Beyond the 9-to-5 <span class="sp"> / </span> Columbia University <span class="sp"> / </span> STAT GR5702</span><span class="footr"><a href="https://github.com/JasperLuo0228/beyond-the-9-to-5" target="_blank" rel="noopener">Project code</a><span>7 / 7</span></span></footer>
+<div class="k">Behind the data</div>
+<h1>Off-peak travel takes a larger share on weekends</h1>
+<div class="conclusion">
+<div>
+<h2>Weekend minus weekday off-peak share, in percentage points</h2>
+<ul>{{CHECKS}}</ul>
+<p>NYC DOT provides weights for trip records. For linked journeys, we counted each start once and also tried an experimental weight.</p>
+</div>
+<div>
+<h2>AI Use Statement</h2>
+<p>We discussed possible research questions with AI. Our team chose the employment groups and defined rush hours.</p>
+<p>AI helped us debug code, refine the website and check calculations. We reviewed the figures and tested how our definitions affected the results.</p>
+</div>
+</div>
+<footer><span><a href="https://jasperluo0228.github.io/beyond-the-9-to-5/#robustness">NYC DOT, 2024 Citywide Mobility Survey &nbsp; / &nbsp; Compare all six checks</a></span><span class="footr"><a href="https://github.com/JasperLuo0228/beyond-the-9-to-5" target="_blank" rel="noopener">Project code</a><span>7 / 7</span></span></footer>
 </section></main>
 <nav aria-label="Slideshow controls"><button id="prev" title="Previous slide (left arrow)">Back</button><button id="next" title="Next slide (right arrow)">Next</button><button id="full" title="Toggle full screen (F)">Full screen</button></nav>
 <script>const pages = Array.from(document.querySelectorAll('.slide'));

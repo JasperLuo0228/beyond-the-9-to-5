@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { fmtHour, hours, integer, pct, percent, rollup, shortEmployment, sum, dayNames, type Day, type MobilityData, type Unit } from './data';
 import { heatColor } from './charts';
 import { ModeIcon } from './mode-visuals';
@@ -31,8 +31,33 @@ export default function ModeLab({ data }: { data: MobilityData }) {
   const [group, setGroup] = useState(allGroups);
   const [dimension, setDimension] = useState<'employment' | 'mode'>('employment');
   const [heatMode, setHeatMode] = useState((1 << data.modes.length) - 1);
-  const [heatRow, setHeatRow] = useState(0);
-  const [hour, setHour] = useState(6);
+  const [selection, setSelection] = useState({row: 0, hour: 6});
+  const [preview, setPreview] = useState<typeof selection | null>(null);
+  const {row: heatRow, hour} = preview ?? selection;
+  const choose = (hour: number, row = selection.row) => {
+    setPreview(null);
+    setSelection({row, hour});
+  };
+
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const view = scroller.current;
+    if (!view) return;
+    const reveal = () => {
+      const cell = view.querySelector('button[aria-pressed="true"]');
+      const label = view.querySelector('thead th');
+      if (!cell || !label) return;
+      const bounds = cell.getBoundingClientRect();
+      const left = label.getBoundingClientRect().right + 4;
+      const right = view.getBoundingClientRect().right - 4;
+      if (bounds.left < left || bounds.right > right) {
+        view.scrollLeft += (bounds.left + bounds.right - left - right) / 2;
+      }
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, [selection, dimension]);
 
   const rush = new Set([...data.windows.standard.am, ...data.windows.standard.pm]);
   const unitLabel = unit === 'published' ? 'Weighted published Trip records' : 'Unweighted linked journey starts';
@@ -63,25 +88,34 @@ export default function ModeLab({ data }: { data: MobilityData }) {
   const known = activeRow.shares[hour];
 
   return <div className="explore-workspace wrap">
-    <div className="mode-lab-filters">
-      <label className="select-label">Analysis unit<select value={unit} onChange={event => setUnit(event.currentTarget.value as Unit)}>
-        <option value="published">Published Trip records</option><option value="linked">Linked journey starts</option>
-      </select></label>
-      <label className="select-label">Day type<select value={day} onChange={event => setDay(event.currentTarget.value as Day)}>
-        {days.map(value => <option key={value} value={value}>{dayNames[value]}</option>)}
-      </select></label>
-      <label className="select-label">Employment filter<select value={group} onChange={event => setGroup(event.currentTarget.value)}>
-        {data.employment.map(value => <option key={value} value={value}>{shortEmployment(value)}</option>)}
-      </select></label>
-      <span className="unit-note">{unitLabel} · Eastern Time</span>
-    </div>
+    <header className="explore-intro">
+      <div>
+        <h1>Explore</h1>
+        <nav aria-label="Explore tools">
+          <a href="#employment-timing">Departure times ↓</a>
+          <a href="#moving">Mode shares ↓</a>
+        </nav>
+      </div>
+      <div className="mode-lab-filters">
+        <label className="select-label">Analysis unit<select value={unit} onChange={event => setUnit(event.currentTarget.value as Unit)}>
+          <option value="published">Published Trip records</option><option value="linked">Linked journey starts</option>
+        </select></label>
+        <label className="select-label">Day type<select value={day} onChange={event => setDay(event.currentTarget.value as Day)}>
+          {days.map(value => <option key={value} value={value}>{dayNames[value]}</option>)}
+        </select></label>
+        <label className="select-label">Employment filter<select value={group} onChange={event => setGroup(event.currentTarget.value)}>
+          {data.employment.map(value => <option key={value} value={value}>{shortEmployment(value)}</option>)}
+        </select></label>
+        <span className="unit-note">{unitLabel} · Eastern Time</span>
+      </div>
+    </header>
     <section id="employment-timing" className="mode-analysis-block">
       <header className="explore-chart-heading">
-        <h2>Hourly Departure Heatmap</h2>
+        <h2>Hourly Departure <em>Heatmap</em></h2>
         <div className="mode-lab-filters">
           <label className="select-label">Compare by<select value={dimension} onChange={event => {
             setDimension(event.currentTarget.value as 'employment' | 'mode');
-            setHeatRow(0);
+            choose(selection.hour, 0);
           }}><option value="employment">Employment group</option><option value="mode">Transportation mode</option></select></label>
           {dimension === 'employment' ? <label className="select-label">Heatmap mode<select value={heatMode} onChange={event => setHeatMode(Number(event.currentTarget.value))}>
             <option value={(1 << data.modes.length) - 1}>All modes</option>
@@ -89,27 +123,31 @@ export default function ModeLab({ data }: { data: MobilityData }) {
           </select></label> : null}
         </div>
       </header>
-      <p className="caption">Brighter cells show a larger share of that row’s daily departures. The scale stays fixed across day types. Underlined hours mark the rush windows.
+      <p className="caption">Brighter cells show a larger share of each row’s daily departures. Underlines mark rush hours. Select an hour to compare both charts.
         {dimension === 'employment' && group !== allGroups && ' The employment filter applies to composition and to the mode view.'}</p>
-      <div className="heat-scroll" tabIndex={0} aria-label="Scrollable departure heatmap">
+      <div ref={scroller} className="heat-scroll" tabIndex={0} aria-label="Scrollable departure heatmap">
         <table className="heatmap">
           <thead><tr><th scope="col">{dimension === 'employment' ? 'Employment' : 'Mode'}</th>
-            {hours.map(h => <th key={h} scope="col" className={rush.has(h) ? 'heat-rush' : undefined}>
-              {h % 3 === 0 || h === 23 ? String(h).padStart(2, '0') : <span className="sr-only">{fmtHour(h)}</span>}
+            {hours.map(h => <th key={h} scope="col" data-current={hour === h} className={rush.has(h) ? 'heat-rush' : undefined}>
+              {String(h).padStart(2, '0')}
             </th>)}
           </tr></thead>
           <tbody>{heatRows.map((row, index) => <tr key={row.label}>
-            <th scope="row"><span className="mode-label">{row.icon !== null && <ModeIcon index={row.icon} />}{row.label}</span>
+            <th scope="row" data-current={index === heatRow}><span className="mode-label">{row.icon !== null && <ModeIcon index={row.icon} />}{row.label}</span>
               {row.profile.people > 0 && row.profile.people < 50 && <small>Small sample</small>}</th>
             {row.shares.map((share, h) => {
               const isActive = heatRow === index && hour === h;
-              const select = () => { setHeatRow(index); setHour(h); };
-              return <td key={h}><button type="button" aria-pressed={isActive} tabIndex={isActive ? 0 : -1}
+              const pinned = selection.row === index && selection.hour === h;
+              const select = () => choose(h, index);
+              return <td key={h}><button type="button" aria-pressed={pinned}
+                data-current={isActive} tabIndex={pinned ? 0 : -1}
+                onPointerEnter={e => { if (e.pointerType === 'mouse') setPreview({row:index, hour:h}); }}
+                onPointerLeave={() => setPreview(null)}
                 aria-label={row.label + ', ' + fmtHour(h) + ', ' + (share === null ? 'no estimate' : pct(share))}
                 style={share === null ? undefined : {background: heatColor(share, heatMax)}}
                 onClick={select} onFocus={select}
                 onKeyDown={event => keyboardMove(event, h, index, event.currentTarget.closest('table'))}>
-                {share === null ? '—' : null}
+                {share === null ? '—' : isActive ? <span>{pct(share)}</span> : null}
               </button></td>;
             })}
           </tr>)}</tbody>
@@ -125,16 +163,19 @@ export default function ModeLab({ data }: { data: MobilityData }) {
     </section>
 
     <section id="moving" className="mode-analysis-block">
-      <header className="explore-chart-heading"><h2>Transportation Mode Composition</h2></header>
-      <p className="caption">Each bar shows how an hour’s departures are divided among modes, including Unknown. An empty bar means no departures in the selection.</p>
+      <header className="explore-chart-heading"><h2>Transportation Mode <em>Composition</em></h2></header>
+      <p className="caption">Each hour totals 100% across modes, including Unknown. Empty bars indicate no departures.</p>
       <div className="mode-stack-layout">
+        <div className="mode-stack-time">{fmtHour(hour)}<small> Eastern Time</small></div>
         <div className="mode-stack-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
         <div className="mode-stack-hours" role="group" aria-label="100 percent stacked mode composition by departure hour">
-          {composition.map((parts, h) => <button type="button" key={h} aria-pressed={h === hour}
-            aria-label={fmtHour(h) + ' Eastern Time'} onFocus={() => setHour(h)} onClick={() => setHour(h)}
-            onKeyDown={event => keyboardMove(event, h)} tabIndex={h === hour ? 0 : -1}>
+          {composition.map((parts, h) => <button type="button" key={h} aria-pressed={h === selection.hour} data-current={h === hour}
+            onPointerEnter={e => { if (e.pointerType === 'mouse') setPreview({row:selection.row, hour:h}); }}
+            onPointerLeave={() => setPreview(null)}
+            aria-label={fmtHour(h) + ' Eastern Time'} onFocus={() => choose(h)} onClick={() => choose(h)}
+            onKeyDown={event => keyboardMove(event, h)} tabIndex={h === selection.hour ? 0 : -1}>
             {parts.map((share, i) => share === null ? null : <span key={i} style={{flexBasis: share + '%', background: colors.modes[i]}} />)}
-            <small aria-hidden="true">{h % 4 === 0 || h === 23 ? String(h).padStart(2, '0') : ''}</small>
+            <small aria-hidden="true">{String(h).padStart(2, '0')}</small>
           </button>)}
         </div>
       </div>
@@ -142,7 +183,7 @@ export default function ModeLab({ data }: { data: MobilityData }) {
         <h3>{fmtHour(hour)} ET · {integer(selectedHourCount)} observed {unitNoun}
           {selectedHourCount > 0 && selectedHourCount < 50 ? ' · small sample' : ''}</h3>
         {composition[hour].map((share, i) => <div key={data.modes[i].label}>
-          <span className="mode-label"><ModeIcon index={i} />{data.modes[i].label}</span> <b>{pct(share)}</b>
+          <span className="mode-label"><ModeIcon index={i} />{data.modes[i].label}</span> <b style={{color:colors.modes[i]}}>{pct(share)}</b>
         </div>)}
       </div>
     </section>

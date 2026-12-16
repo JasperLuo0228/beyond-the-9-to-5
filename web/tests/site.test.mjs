@@ -74,7 +74,7 @@ test('mode measurements and geographic partitions retain validated bases and scr
   }
 });
 
-test('production preview has two compact Explore charts and three collapsible methods sections', { timeout: 90000 }, async t => {
+test('production preview has two compact Explore charts and interactive survey methods', { timeout: 90000 }, async t => {
   const server = await preview({ root: web, preview: { host: '127.0.0.1', port: 4176, strictPort: true } });
   const browser = await chromium.launch({ executablePath, headless: true, args: ['--enable-unsafe-swiftshader'] });
   t.after(async () => {
@@ -94,16 +94,42 @@ test('production preview has two compact Explore charts and three collapsible me
   await desktop.evaluate(() => document.fonts.ready);
   mkdirSync(output, { recursive: true });
   const behind = desktop.locator('#behind');
-  assert.deepEqual(await behind.locator('.methodology > section > h2').allTextContents(),
-    ['Data & Sources', 'Methodology', 'Robustness & Limitations']);
-  assert.equal(await behind.locator('figure').count(), 1);
-  assert.equal(await behind.locator('#counts-and-weights').evaluate(el => el.open), false);
-  await behind.getByText('Trip records, linked journeys, and weights', {exact:true}).click();
+  const zones = behind.locator('.survey-map path[role="button"]');
+  await zones.first().waitFor();
+  assert.equal(await zones.count(), 12);
+  const origin = behind.getByLabel('Origin zone');
+  const first = await origin.locator('option').first().getAttribute('value');
+  const inside = await zones.first().evaluate(path => {
+    const box = path.getBoundingClientRect();
+    for (let y = box.top; y < box.bottom; y += 3) {
+      for (let x = box.left; x < box.right; x += 3) {
+        if (document.elementFromPoint(x, y) === path) return {x, y};
+      }
+    }
+  });
+  await desktop.mouse.move(inside.x, inside.y);
+  assert.equal(await origin.inputValue(), first);
+  await zones.first().press('Enter');
+  await desktop.mouse.move(0, 0);
+  assert.equal(await origin.inputValue(), first);
+  await origin.selectOption('8');
+  assert.equal(await origin.inputValue(), '8');
+  await check(behind.locator('.rush-caption'), /56\.7%/);
+  await behind.getByLabel('Departure day').selectOption('Weekend');
+  await check(behind.locator('.rush-caption'), /68\.1%/);
+  for (const [key, count] of [['narrow',4], ['expanded',8], ['standard',6]]) {
+    await behind.getByRole('button', {name:key, exact:true}).click();
+    assert.equal(await behind.locator('.rush-bars .in-peak').count(), count);
+  }
+  assert.equal(await behind.locator('.sensitivity-list li').count(), 6);
+  for (const id of ['counts-and-weights', 'how-we-built-this', 'ai-use', 'reproduce']) {
+    assert.ok(await behind.locator('#' + id).isVisible());
+  }
   await check(behind.locator('#counts-and-weights'), /109,464/);
   await check(behind.locator('#counts-and-weights'), /75,210/);
   await behind.getByText('Synthetic records and mode definitions', {exact:true}).click();
   await check(behind.locator('.crosswalk'), /Unknown/);
-  await behind.getByText('Survey sources and project code', {exact:true}).click();
+  assert.ok(await behind.locator('.source-links').isVisible());
   assert.equal(await behind.locator('.source-links a[href*="data.cityofnewyork.us"]').count(), 5);
   await behind.getByLabel('Off-peak contrast').selectOption('1');
   await check(behind.locator('.sensitivity-list li').first(), /\+5\.7 pp/);
@@ -127,6 +153,17 @@ test('production preview has two compact Explore charts and three collapsible me
   assert.equal(await heat.locator('button').count(), (aggregates.employment.length - 1) * 24);
   assert.equal(await composition.getByRole('button').count(), 24);
   await check(explore.locator('.mode-composition-values').getByText('Public transit', {exact:true}).locator('..'), /37\.2%/);
+
+  const noon = composition.getByRole('button', {name:'12:00 Eastern Time'});
+  const heatNoon = heat.getByRole('button', {name:/^Full-time, 12:00/});
+  await noon.hover();
+  assert.equal(await heatNoon.getAttribute('data-current'), 'true');
+  await explore.locator('h1').hover();
+  assert.equal(await heatNoon.getAttribute('data-current'), 'false');
+  await heatNoon.click();
+  await explore.locator('h1').hover();
+  assert.equal(await noon.getAttribute('aria-pressed'), 'true');
+  await check(explore.locator('.mode-composition-values h3'), /12:00/);
 
   await explore.getByLabel('Day type').selectOption('Weekend');
   await explore.getByLabel('Analysis unit').selectOption('linked');
@@ -176,6 +213,13 @@ test('production preview has two compact Explore charts and three collapsible me
     await mobile.getByRole('heading', {name:title, exact:true}).waitFor();
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await mobile.screenshot({path:path.join(output, screenshot)});
+    if (route === 'explore') {
+      await mobile.getByRole('button', {name:'23:00 Eastern Time'}).tap();
+      await mobile.waitForFunction(() => {
+        const selected = document.querySelector('.heatmap [aria-pressed="true"]');
+        return selected?.getAttribute('aria-label').includes('23:00') && selected.getBoundingClientRect().right <= innerWidth;
+      });
+    }
   }
   await mobile.close();
 });

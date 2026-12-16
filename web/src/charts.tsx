@@ -189,4 +189,6 @@ export function Slope({ lines, domain }: {
   </svg></div>;
 }
 
-export const heatColor = (value: number, max: number) => interpolateRgb(palette.elevated, palette.highlight)(value / max);
+export const heatColor = (value: number, max: number) => value < max / 2
+  ? interpolateRgb(palette.elevated, '#367fae')(2 * value / max)
+  : interpolateRgb('#367fae', '#c7efff')(2 * value / max - 1);
